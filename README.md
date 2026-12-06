@@ -11,11 +11,13 @@ Requires **Node.js `>=22.18`** (ESM).
 
 ## Quick start
 
-Install `tdeck` as a dev dependency (or run with `npx`):
+Install `tdeck` as a dev dependency straight from a GitHub release tag:
 
 ```bash
-pnpm add -D tdeck
+pnpm add -D github:omega123456/tdeck#semver:^1.0.1
 ```
+
+`#semver:` resolves against the repository's version tags, so `pnpm update tdeck` picks up newer compatible releases. Pin an exact release with `#1.0.1` instead. Always install from a tag: release tags contain the prebuilt `dist/`, while branches such as `main` hold source only and will not install a working package.
 
 Create a `tdeck.yml` (or `tdeck.yaml` / `tdeck.json`) in your project root:
 
@@ -321,6 +323,20 @@ Under GitHub Actions (`GITHUB_ACTIONS=true`), `tdeck` automatically selects the 
 - **Use argument arrays for commands:** array commands (`command: [node, scripts/check.mjs]`) spawn directly without a shell and behave identically on macOS, Linux, and Windows. String commands run through `cmd.exe` on Windows and are platform-dependent.
 - **Process-tree cancellation:** on Windows, `tdeck` terminates suite process trees with `taskkill /pid <pid> /T` followed by `/T /F` after a 5,000 ms grace period.
 - **Terminal glyphs:** legacy Windows consoles without `WT_SESSION` or `TERM_PROGRAM` automatically use the ASCII glyph fallback (`+`, `x`, `!`, `/`, `-`, `#`). Note that several Unicode glyphs (`▲`, `■`, `·`, `─`, `█`, `░`) have East Asian Ambiguous width and may occupy two cells in CJK-width terminals.
+
+## Releasing
+
+1. Bump `version` in `package.json` and merge it to `main`.
+2. Tag that commit with exactly the same version (no `v` prefix) and push the tag:
+
+   ```bash
+   git tag 1.1.0
+   git push origin 1.1.0
+   ```
+
+3. The `Release` workflow checks that the tag matches `package.json`, runs lint, format, typecheck and both test suites, then moves the tag onto a commit that adds the built `dist/`. Consumers can install it as soon as the workflow finishes.
+
+`package.json` must not declare lifecycle scripts (`prepare`, `prepack`, `postinstall` and similar): pnpm refuses to run them for git-hosted packages, and the install fails. `tests/dist/package.test.ts` enforces this.
 
 ## License
 

@@ -1,7 +1,32 @@
 {
   "name": "tdeck",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "description": "A stack-agnostic terminal dashboard for test suites",
+  "keywords": [
+    "test",
+    "dashboard",
+    "terminal",
+    "tui",
+    "coverage",
+    "junit",
+    "lcov",
+    "ci",
+    "vitest",
+    "jest",
+    "playwright",
+    "pytest",
+    "nextest"
+  ],
+  "homepage": "https://github.com/omega123456/tdeck#readme",
+  "bugs": {
+    "url": "https://github.com/omega123456/tdeck/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/omega123456/tdeck.git"
+  },
+  "license": "MIT",
+  "author": "omega123456",
   "type": "module",
   "bin": {
     "tdeck": "./dist/cli/index.js"
@@ -9,22 +34,27 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./reporters/vitest": {
       "types": "./dist/runner-reporters/vitest.d.ts",
-      "import": "./dist/runner-reporters/vitest.js"
+      "import": "./dist/runner-reporters/vitest.js",
+      "default": "./dist/runner-reporters/vitest.js"
     },
     "./reporters/jest": {
       "types": "./dist/runner-reporters/jest.d.ts",
-      "import": "./dist/runner-reporters/jest.js"
+      "import": "./dist/runner-reporters/jest.js",
+      "default": "./dist/runner-reporters/jest.js"
     },
     "./reporters/playwright": {
       "types": "./dist/runner-reporters/playwright.d.ts",
-      "import": "./dist/runner-reporters/playwright.js"
+      "import": "./dist/runner-reporters/playwright.js",
+      "default": "./dist/runner-reporters/playwright.js"
     },
     "./schema/config.json": "./schema/config.json",
-    "./schema/report.json": "./schema/report.json"
+    "./schema/report.json": "./schema/report.json",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -53,6 +83,22 @@
     "txml": "^6.0.3",
     "valibot": "^1.6.0",
     "yaml": "^2.9.1"
+  },
+  "peerDependencies": {
+    "@jest/reporters": ">=29",
+    "@playwright/test": ">=1.40",
+    "vitest": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "@jest/reporters": {
+      "optional": true
+    },
+    "@playwright/test": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

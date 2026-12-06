@@ -1,7 +1,7 @@
 node_modules
-dist
-coverage
-test-results
+/dist
+/coverage
+/test-results
 schema
 pnpm-lock.yaml
 .agent
