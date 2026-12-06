@@ -1,0 +1,11 @@
+import { type TNode } from 'txml/txml';
+export type XmlElement = TNode;
+export declare function readXml(file: string): Promise<(TNode | string)[]>;
+export declare const elementsNamed: (nodes: (TNode | string)[], tagName: string) => XmlElement[];
+export declare const childElements: (element: XmlElement, tagName: string) => XmlElement[];
+export declare const childElement: (element: XmlElement, tagName: string) => XmlElement | undefined;
+export declare const hasChild: (element: XmlElement, tagName: string) => boolean;
+export declare const textOf: (element: XmlElement) => string;
+export declare function childText(element: XmlElement, tagName: string): string | null;
+export declare const attributeOf: (element: XmlElement, name: string) => string | null;
+export declare const numberAttribute: (element: XmlElement, name: string) => number;
