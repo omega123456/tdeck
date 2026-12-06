@@ -76,6 +76,7 @@
     "test:coverage": "vitest run --coverage",
     "test:dist": "pnpm build && vitest run --config vitest.dist.config.ts",
     "schemas": "node scripts/generate-schemas.ts",
+    "release": "node scripts/release.ts",
     "tdeck": "node dist/cli/index.js"
   },
   "dependencies": {

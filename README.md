@@ -327,15 +327,14 @@ Under GitHub Actions (`GITHUB_ACTIONS=true`), `tdeck` automatically selects the 
 
 ## Releasing
 
-1. Bump `version` in `package.json` and merge it to `main`.
-2. Tag that commit with exactly the same version (no `v` prefix) and push the tag:
+Run `pnpm release` on an up-to-date, clean `main`. The script:
 
-   ```bash
-   git tag 1.1.0
-   git push origin 1.1.0
-   ```
+1. asks for the bump (`major`, `minor`, `patch` or an exact `MAJOR.MINOR.PATCH`) and for the release notes;
+2. writes the new `version` to `package.json` and the notes to `.github/release-notes.md`;
+3. runs lint, format, typecheck and both test suites, restoring both files if anything fails;
+4. after you confirm, commits `chore: bump version to <version>`, tags it with the bare version (no `v` prefix) and pushes `main` and the tag.
 
-3. The `Release` workflow checks that the tag matches `package.json`, runs lint, format, typecheck and both test suites, then moves the tag onto a commit that adds the built `dist/`. Consumers can install it as soon as the workflow finishes.
+The tag starts the `Release` workflow, which checks that the tag matches `package.json`, runs every check again, moves the tag onto a commit that adds the built `dist/`, and publishes a GitHub release from `.github/release-notes.md`. Consumers can install it as soon as the workflow finishes.
 
 `package.json` must not declare lifecycle scripts (`prepare`, `prepack`, `postinstall` and similar): pnpm refuses to run them for git-hosted packages, and the install fails. `tests/dist/package.test.ts` enforces this.
 
