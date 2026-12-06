@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=./node_modules/tdeck/schema/config.json
+title: python-service
+
+suites:
+  api:
+    preset: pytest
+    coverage:
+      gates:
+        lines: 85
+    tags: [unit]

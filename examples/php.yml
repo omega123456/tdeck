@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=./node_modules/tdeck/schema/config.json
+title: php-app
+
+suites:
+  billing:
+    preset: phpunit
+    coverage:
+      gates:
+        lines: 85
+        branches: 70
+    tags: [unit]

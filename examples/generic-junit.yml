@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=./node_modules/tdeck/schema/config.json
+title: jvm-service
+
+suites:
+  gradle:
+    runner: Gradle
+    command: [./gradlew, test]
+    results:
+      format: junit
+      path: build/test-results/test/*.xml
+    coverage:
+      format: lcov
+      path: build/reports/lcov.info
+      gates:
+        lines: 70
+    progress:
+      regex: "(?<done>\\d+) tests completed"
+      kind: count
+    failureLocation: "at (?<file>[\\w/.]+\\.java):(?<line>\\d+)"

@@ -1,0 +1,7 @@
+.agent
+.claude
+.pi
+node_modules
+dist
+coverage
+test-results

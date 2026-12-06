@@ -1,0 +1,483 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "title": {
+      "type": "string"
+    },
+    "startedAt": {
+      "type": "string"
+    },
+    "finishedAt": {
+      "type": "string"
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "verdict": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "exitCode"
+      ],
+      "additionalProperties": false
+    },
+    "failOnWarnings": {
+      "type": "boolean"
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "selected": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "filters": {
+          "type": "object",
+          "properties": {
+            "suites": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "excludeTags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "suites",
+            "tags",
+            "excludeTags"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "selected",
+        "total",
+        "filters"
+      ],
+      "additionalProperties": false
+    },
+    "bail": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "triggerSuite": {
+              "type": "string"
+            },
+            "failureCount": {
+              "type": "integer"
+            },
+            "cancelledCount": {
+              "type": "integer"
+            },
+            "notRunCount": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "triggerSuite",
+            "failureCount",
+            "cancelledCount",
+            "notRunCount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "suites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "runner": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "passed",
+              "failed",
+              "warned",
+              "cancelled",
+              "not run",
+              "interrupted"
+            ],
+            "type": "string"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "passed": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "flaky": {
+                "type": "integer"
+              },
+              "skipped": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "passed",
+              "failed",
+              "flaky",
+              "skipped"
+            ],
+            "additionalProperties": false
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "location": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "line"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "test": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "location",
+                "test",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "firstMessage": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "file",
+                    "count",
+                    "firstMessage"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "null"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "file",
+                    "count",
+                    "detail"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "measured",
+                  "skipped",
+                  "no report",
+                  "not configured"
+                ],
+                "type": "string"
+              },
+              "metrics": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "gate": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "met": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value",
+                    "gate",
+                    "met"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "filesBelowGate": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "file": {
+                      "type": "string"
+                    },
+                    "metric": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "gate": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "met": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value",
+                        "gate",
+                        "met"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "file",
+                    "metric"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "status",
+              "metrics",
+              "filesBelowGate"
+            ],
+            "additionalProperties": false
+          },
+          "exitCode": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logPath": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notRunReason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stopped by bail",
+                  "stopped by Ctrl-C"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "runner",
+          "state",
+          "counts",
+          "failures",
+          "warnings",
+          "coverage",
+          "exitCode",
+          "startedAt",
+          "finishedAt",
+          "durationMs",
+          "logPath",
+          "notRunReason"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "tool",
+    "title",
+    "startedAt",
+    "finishedAt",
+    "durationMs",
+    "verdict",
+    "failOnWarnings",
+    "scope",
+    "bail",
+    "suites"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "tdeck report"
+}

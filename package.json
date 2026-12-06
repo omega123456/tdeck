@@ -1,0 +1,72 @@
+{
+  "name": "tdeck",
+  "version": "0.1.0",
+  "description": "A stack-agnostic terminal dashboard for test suites",
+  "type": "module",
+  "bin": {
+    "tdeck": "./dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./reporters/vitest": {
+      "types": "./dist/runner-reporters/vitest.d.ts",
+      "import": "./dist/runner-reporters/vitest.js"
+    },
+    "./reporters/jest": {
+      "types": "./dist/runner-reporters/jest.d.ts",
+      "import": "./dist/runner-reporters/jest.js"
+    },
+    "./reporters/playwright": {
+      "types": "./dist/runner-reporters/playwright.d.ts",
+      "import": "./dist/runner-reporters/playwright.js"
+    },
+    "./schema/config.json": "./schema/config.json",
+    "./schema/report.json": "./schema/report.json"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "format": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:dist": "pnpm build && vitest run --config vitest.dist.config.ts",
+    "schemas": "node scripts/generate-schemas.ts",
+    "tdeck": "node dist/cli/index.js"
+  },
+  "dependencies": {
+    "date-fns": "^4.4.0",
+    "txml": "^6.0.3",
+    "valibot": "^1.6.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@jest/reporters": "^30.5.2",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@valibot/to-json-schema": "^1.8.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "ajv": "^8.20.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

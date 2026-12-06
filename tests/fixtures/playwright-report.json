@@ -1,0 +1,105 @@
+{
+  "config": { "rootDir": "e2e" },
+  "suites": [
+    {
+      "title": "shell.spec.ts",
+      "file": "shell.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "working tree and text diff light",
+          "file": "shell.spec.ts",
+          "line": 32,
+          "ok": true,
+          "tests": [
+            {
+              "status": "expected",
+              "expectedStatus": "passed",
+              "projectName": "",
+              "results": [{ "status": "passed", "duration": 820 }]
+            }
+          ]
+        },
+        {
+          "title": "conflicted merge banner dark",
+          "file": "shell.spec.ts",
+          "line": 113,
+          "ok": false,
+          "tests": [
+            {
+              "status": "unexpected",
+              "expectedStatus": "passed",
+              "projectName": "",
+              "results": [
+                {
+                  "status": "failed",
+                  "duration": 1540,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\n  1204 pixels (ratio 0.01 of all image pixels) are different.",
+                    "stack": "Error: expect(page).toHaveScreenshot(expected)",
+                    "location": {
+                      "file": "e2e/shell.spec.ts",
+                      "line": 121,
+                      "column": 5
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "suites": [
+        {
+          "title": "settings",
+          "file": "shell.spec.ts",
+          "column": 3,
+          "line": 50,
+          "specs": [
+            {
+              "title": "settings shell and generation surfaces light",
+              "file": "shell.spec.ts",
+              "line": 50,
+              "ok": true,
+              "tests": [
+                {
+                  "status": "flaky",
+                  "expectedStatus": "passed",
+                  "projectName": "",
+                  "results": [
+                    { "status": "failed", "duration": 900 },
+                    { "status": "passed", "duration": 870 }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "settings sections dark",
+              "file": "shell.spec.ts",
+              "line": 70,
+              "ok": true,
+              "tests": [
+                {
+                  "status": "skipped",
+                  "expectedStatus": "skipped",
+                  "projectName": "",
+                  "results": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-05T23:58:35.479Z",
+    "duration": 4130,
+    "expected": 1,
+    "skipped": 1,
+    "unexpected": 1,
+    "flaky": 1
+  }
+}

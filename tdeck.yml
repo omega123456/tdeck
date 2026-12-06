@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=./schema/config.json
+suites:
+  unit:
+    preset: vitest
+    coverage:
+      gates:
+        lines: 90
+        functions: 90
+        statements: 90

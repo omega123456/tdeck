@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="/work/phpunit.xml" tests="4" assertions="3" errors="0" failures="1" skipped="1" time="0.013933">
+    <testsuite name="unit" tests="4" assertions="3" errors="0" failures="1" skipped="1" time="0.013933">
+      <testsuite name="Sample\Tests\CalculatorTest" file="/work/tests/CalculatorTest.php" tests="4" assertions="3" errors="0" failures="1" skipped="1" time="0.013933">
+        <testcase name="testAdds" file="/work/tests/CalculatorTest.php" line="10" class="Sample\Tests\CalculatorTest" classname="Sample.Tests.CalculatorTest" assertions="1" time="0.010770"/>
+        <testcase name="testDividesWronglyOnPurpose" file="/work/tests/CalculatorTest.php" line="15" class="Sample\Tests\CalculatorTest" classname="Sample.Tests.CalculatorTest" assertions="1" time="0.002456">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Sample\Tests\CalculatorTest::testDividesWronglyOnPurpose
+Failed asserting that 2.0 is identical to 3.0.
+
+/work/tests/CalculatorTest.php:17</failure>
+        </testcase>
+        <testcase name="testSkipped" file="/work/tests/CalculatorTest.php" line="20" class="Sample\Tests\CalculatorTest" classname="Sample.Tests.CalculatorTest" assertions="0" time="0.000226">
+          <skipped/>
+        </testcase>
+        <testcase name="testDeprecatedCall" file="/work/tests/CalculatorTest.php" line="25" class="Sample\Tests\CalculatorTest" classname="Sample.Tests.CalculatorTest" assertions="1" time="0.000481"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

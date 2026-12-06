@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="5" failures="1" errors="0" time="0.055054375">
+    <testsuite name="src/tests/sample.test.ts" timestamp="2026-12-05T23:57:48.752Z" hostname="host" tests="5" failures="1" errors="0" skipped="1" time="0.055054375">
+        <testcase classname="src/tests/sample.test.ts" name="fails on purpose" time="0.002965375">
+            <failure message="expected &apos;Open file&apos; to be &apos;Open folder&apos; // Object.is equality" type="AssertionError">
+AssertionError: expected &apos;Open file&apos; to be &apos;Open folder&apos; // Object.is equality
+
+Expected: &quot;Open folder&quot;
+Received: &quot;Open file&quot;
+
+ ❯ src/tests/sample.test.ts:3:23
+            </failure>
+        </testcase>
+        <testcase classname="src/tests/sample.test.ts" name="warns inside the test" time="0.000432916">
+            <system-err>
+Warning: An update to FilesTree inside a test was not wrapped in act(...).
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/tests/sample.test.ts" name="warns after the test" time="0.000085916">
+        </testcase>
+        <testcase classname="src/tests/sample.test.ts" name="waits" time="0.051089542">
+            <system-err>
+Late: An update to Late inside a test was not wrapped in act(...).
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/tests/sample.test.ts" name="skipped" time="0">
+            <skipped/>
+        </testcase>
+    </testsuite>
+</testsuites>

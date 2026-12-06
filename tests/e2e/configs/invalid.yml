@@ -1,0 +1,4 @@
+concurrency: two
+suites:
+  frontend:
+    preset: vitst

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=./node_modules/tdeck/schema/config.json
+title: plugin-demo
+plugins:
+  - ./plugins/custom-reporter.ts
+reporters:
+  - custom-summary
+
+suites:
+  unit:
+    preset: vitest
+    tags: [unit]

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="4" time="0.038" timestamp="2026-12-06T12:39:59.555277+00:00" hostname="FHG-FXQ7MQL22N"><testcase classname="tests.test_calc" name="test_adds" time="0.000" /><testcase classname="tests.test_calc" name="test_divides_wrongly_on_purpose" time="0.001"><failure message="assert 2.0 == 3&#10; +  where 2.0 = divide(6, 3)">def test_divides_wrongly_on_purpose():
+&gt;       assert divide(6, 3) == 3
+E       assert 2.0 == 3
+E        +  where 2.0 = divide(6, 3)
+
+tests/test_calc.py:13: AssertionError</failure></testcase><testcase classname="tests.test_calc" name="test_skipped" time="0.000"><skipped type="pytest.skip" message="not ready">/project/tests/test_calc.py:16: not ready</skipped></testcase><testcase classname="tests.test_calc" name="test_warns_on_stderr" time="0.001" /></testsuite></testsuites>

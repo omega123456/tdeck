@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./node_modules/tdeck/schema/config.json
+title: myapp                 # optional
+outputDir: test-results      # optional, relative to this file
+concurrency: 3               # optional, default 1
+bail: 2                      # optional: false | true (= 1) | positive integer
+bailMode: cancel             # optional: cancel | wait
+failOnWarnings: false        # optional, default false
+reporter: auto               # optional: auto | live | plain | github | <plugin reporter>
+reporters: [slack-summary]   # optional extra reporters
+plugins: [./tdeck-plugins/slack.ts]
+
+suites:
+  frontend:
+    preset: vitest
+    command: [pnpm, exec, vitest, run, --project, unit]   # array: no shell
+    coverage:
+      gates: { lines: 90, functions: 90, statements: 90 }
+    warnings:
+      - label: React act(...) not wrapped
+        pattern: "not wrapped in act\\("
+      - detector: my-detector      # plugin detector
+        label: Slow tests          # optional; detector supplies a default
+        options: { thresholdMs: 500 }
+    tags: [unit]
+
+  backend:
+    preset: nextest
+    cwd: src-tauri
+    presetOptions:
+      cargo: [rustup, run, stable, cargo]
+      testArgs: [--features, test-utils, --no-default-features]
+    before:
+      - command: [node, scripts/prune-rust-coverage.mjs]
+        cwd: ..                    # relative to the suite cwd
+    coverage:
+      gates: { lines: 90, functions: 90, regions: 80 }
+
+  e2e:
+    preset: playwright
+    exclusive: true
+
+  legacy:
+    runner: Gradle
+    command: "./gradlew test"     # string: platform shell
+    results: { format: junit, path: "build/test-results/test/*.xml" }
+    coverage:
+      format: lcov
+      path: build/reports/lcov.info
+      gates: { lines: 70 }
+    progress:
+      regex: "(?<done>\\d+) tests completed"   # count kind; `total` group optional
+      kind: count
+    failureLocation: "at (?<file>[\\w/.]+\\.java):(?<line>\\d+)"

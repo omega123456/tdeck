@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="4" failures="1" errors="0" uuid="00000000-0000-0000-0000-000000000000" timestamp="2026-12-05T23:58:44.220+00:00" time="1.196">
+    <testsuite name="gitviewer::integration" tests="4" disabled="0" errors="0" failures="1">
+        <testcase name="core::ai_prompt_states_the_source_and_the_detail" classname="gitviewer::integration" timestamp="2026-12-05T23:58:44.220+00:00" time="0.018">
+        </testcase>
+        <testcase name="core::a_poisoned_lock_is_recovered_with_its_value" classname="gitviewer::integration" timestamp="2026-12-05T23:58:44.220+00:00" time="0.019">
+        </testcase>
+        <testcase name="ipc::gitblob_protocol_serves_media_and_enforces_size_limits" classname="gitviewer::integration" timestamp="2026-12-05T23:58:44.221+00:00" time="0.670">
+            <failure message="thread &apos;ipc::gitblob_protocol_serves_media_and_enforces_size_limits&apos; (429202597) panicked at tests/integration/ipc.rs:50:6" type="test failure with exit code 101">thread &apos;ipc::gitblob_protocol_serves_media_and_enforces_size_limits&apos; (429202597) panicked at tests/integration/ipc.rs:50:6:
+called `Result::unwrap()` on an `Err` value: Error { category: &quot;unexpected&quot;, message: &quot;unable to start FSEvent stream&quot; }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <system-err>
+thread &apos;ipc::gitblob_protocol_serves_media_and_enforces_size_limits&apos; (429202597) panicked at tests/integration/ipc.rs:50:6:
+called `Result::unwrap()` on an `Err` value: Error { category: &quot;unexpected&quot;, message: &quot;unable to start FSEvent stream&quot; }
+</system-err>
+        </testcase>
+        <testcase name="watch::events_are_debounced" classname="gitviewer::integration" timestamp="2026-12-05T23:58:44.222+00:00" time="0.300">
+            <flakyFailure message="test failure" type="test failure with exit code 101"><![CDATA[assertion failed: first attempt]]></flakyFailure>
+        </testcase>
+    </testsuite>
+</testsuites>

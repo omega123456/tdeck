@@ -1,0 +1,50 @@
+{
+  "type": "llvm.coverage.json.export",
+  "version": "3.1.0",
+  "cargo_llvm_cov": {
+    "version": "0.6.0",
+    "manifest_path": "src-tauri/Cargo.toml"
+  },
+  "data": [
+    {
+      "totals": {
+        "functions": { "count": 1394, "covered": 1290, "percent": 92.54 },
+        "lines": { "count": 8146, "covered": 7480, "percent": 91.82 },
+        "regions": {
+          "count": 13540,
+          "covered": 11373,
+          "notcovered": 2167,
+          "percent": 84.0
+        }
+      },
+      "files": [
+        {
+          "filename": "src-tauri/src/actions.rs",
+          "summary": {
+            "functions": { "count": 30, "covered": 30, "percent": 100 },
+            "lines": { "count": 151, "covered": 148, "percent": 98.01 },
+            "regions": {
+              "count": 200,
+              "covered": 190,
+              "notcovered": 10,
+              "percent": 95
+            }
+          }
+        },
+        {
+          "filename": "src-tauri/src/watch/mod.rs",
+          "summary": {
+            "functions": { "count": 40, "covered": 34, "percent": 85 },
+            "lines": { "count": 300, "covered": 261, "percent": 87 },
+            "regions": {
+              "count": 500,
+              "covered": 370,
+              "notcovered": 130,
+              "percent": 74
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

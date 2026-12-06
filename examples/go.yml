@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=./node_modules/tdeck/schema/config.json
+title: go-service
+
+suites:
+  service:
+    preset: go
+    coverage:
+      gates:
+        statements: 80
+    tags: [unit]
