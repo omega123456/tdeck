@@ -11,13 +11,13 @@ Requires **Node.js `>=22.18`** (ESM).
 
 ## Quick start
 
-Install `tdeck` as a dev dependency straight from a GitHub release tag:
+Install `tdeck` from npm as a dev dependency:
 
 ```bash
-pnpm add -D github:omega123456/tdeck#semver:^1.0.1
+pnpm add -D tdeck
 ```
 
-`#semver:` resolves against the repository's version tags, so `pnpm update tdeck` picks up newer compatible releases. Pin an exact release with `#1.0.1` instead. Always install from a tag: release tags contain the prebuilt `dist/`, while branches such as `main` hold source only and will not install a working package.
+You can also install straight from a GitHub release tag with `pnpm add -D github:omega123456/tdeck#semver:^1.0.1`. `#semver:` resolves against the repository's version tags, so `pnpm update tdeck` picks up newer compatible releases. Pin an exact release with `#1.0.1` instead. Always install from a tag: release tags contain the prebuilt `dist/`, while branches such as `main` hold source only and will not install a working package.
 
 Create a `tdeck.yml` (or `tdeck.yaml` / `tdeck.json`) in your project root:
 
@@ -334,7 +334,7 @@ Run `pnpm release` on an up-to-date, clean `main`. The script:
 3. runs lint, format, typecheck and both test suites, restoring both files if anything fails;
 4. after you confirm, commits `chore: bump version to <version>`, tags it with the bare version (no `v` prefix) and pushes `main` and the tag.
 
-The tag starts the `Release` workflow, which checks that the tag matches `package.json`, runs every check again, moves the tag onto a commit that adds the built `dist/`, and publishes a GitHub release from `.github/release-notes.md`. Consumers can install it as soon as the workflow finishes.
+The tag starts the `Release` workflow, which checks that the tag matches `package.json`, runs every check again, moves the tag onto a commit that adds the built `dist/`, stages the npm release through npm trusted publishing (no token is stored in the repository), and publishes a GitHub release from `.github/release-notes.md`. The tag is installable as soon as the workflow finishes. The npm version goes live once a maintainer approves it with 2FA, either under Staged Packages on npmjs.com or with `npm stage approve <stage-id>` (`npm stage list tdeck` shows pending ids).
 
 `package.json` must not declare lifecycle scripts (`prepare`, `prepack`, `postinstall` and similar): pnpm refuses to run them for git-hosted packages, and the install fails. `tests/dist/package.test.ts` enforces this.
 
