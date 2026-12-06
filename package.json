@@ -29,7 +29,7 @@
   "author": "omega123456",
   "type": "module",
   "bin": {
-    "tdeck": "./dist/cli/index.js"
+    "tdeck": "dist/cli/index.js"
   },
   "exports": {
     ".": {

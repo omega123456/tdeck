@@ -9,6 +9,7 @@ const PACKAGE_JSON = path.join(REPO_ROOT, 'package.json');
 const CONTENTS_HEADER = 'Tarball Contents';
 const DETAILS_HEADER = 'Tarball Details';
 const PNPM_BIN = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+const RELATIVE_PATH_PREFIX = './';
 
 const SCRIPTS_PNPM_BLOCKS_FOR_GIT_INSTALLS = [
   'preinstall',
@@ -96,6 +97,14 @@ test('package.json declares no lifecycle scripts, so pnpm installs a release tag
 
   for (const blocked of SCRIPTS_PNPM_BLOCKS_FOR_GIT_INSTALLS) {
     expect(scriptNames, blocked).not.toContain(blocked);
+  }
+});
+
+test('bin targets have no ./ prefix, so npm publish keeps the tdeck command instead of stripping it as invalid', () => {
+  const binTargets: string[] = Object.values(readManifest().bin);
+
+  for (const target of binTargets) {
+    expect(target.startsWith(RELATIVE_PATH_PREFIX), target).toBe(false);
   }
 });
 
