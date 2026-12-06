@@ -140,6 +140,7 @@ More sample configurations live in `examples/` (`gitviewer.yml`, `python.yml`, `
 Important notes:
 
 - **Vitest and Jest coverage reporters:** when coverage is enabled, tdeck passes `--coverage.reporter=json-summary` (Vitest) or `--coverageReporters=json-summary` (Jest). Both flags replace any coverage reporters configured in your Vitest/Jest config file during tdeck runs.
+- **Playwright artifacts folder:** tdeck passes `--output=<outputDir>/<suite>-artifacts` (for example `test-results/e2e-artifacts`), which replaces `outputDir` from your Playwright config during tdeck runs. Playwright empties its output folder when it starts, and its default folder is `test-results`, which is also tdeck's default `outputDir`. Without the override it would delete the other suites' logs, coverage and results.
 - **`examples/gitviewer.yml` before step:** `scripts/prune-rust-coverage.mjs` referenced in `examples/gitviewer.yml` is a project-specific wrapper script from the GitViewer migration, not a file shipped by `tdeck`.
 - **Execution-time resolution:** JS presets resolve runner binaries from the suite `cwd` only when a suite actually runs, so config validation and filtered runs do not require unselected runners to be installed.
 

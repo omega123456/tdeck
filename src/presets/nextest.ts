@@ -77,7 +77,6 @@ const testCommand = (context: NextestContext) =>
     ? cargo(context, [
         'llvm-cov',
         'nextest',
-        '--no-clean',
         '--no-report',
         ...testArgs(context),
       ])

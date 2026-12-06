@@ -187,6 +187,7 @@ test('playwright preset resolves default package binary, report path, env merge,
   expect(defaultSuite.steps[0].env.PLAYWRIGHT_JSON_OUTPUT_FILE).toBe(
     outPath('e2e-playwright.json'),
   );
+  expect(cmd.args).toContain(`--output=${outPath('e2e-artifacts')}`);
 
   const override = await resolveSuite(
     'suites:\n  e2e:\n    preset: playwright\n    command: [pnpm, exec, playwright, test]\n    env:\n      BASE_URL: http://localhost:3000',
@@ -249,6 +250,16 @@ test('nextest preset builds default and custom coverage steps, report paths, and
     mainArgs.indexOf('--features'),
   );
   expect(custom.steps[2].runsAfterMainFailure).toBe(true);
+});
+
+test('nextest coverage run passes --no-report without --no-clean, which cargo-llvm-cov rejects as a conflicting pair', async () => {
+  const suite = await resolveSuite(
+    'suites:\n  backend:\n    preset: nextest\n    coverage: {}',
+  );
+  const testRunArgs = argvCommandOf(suite.steps[1].command);
+
+  expect(testRunArgs).toContain('--no-report');
+  expect(testRunArgs).not.toContain('--no-clean');
 });
 
 test('nextest preset supports coverage off and rejects command override', async () => {

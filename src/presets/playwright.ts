@@ -9,6 +9,13 @@ import {
 import { outputFile, RUNNING_PHASE, runnerReporter } from './shared.ts';
 
 const RESULTS_SUFFIX = '-playwright.json';
+const ARTIFACTS_SUFFIX = '-artifacts';
+
+const reporterOption = (): string =>
+  `--reporter=dot,json,${runnerReporter('playwright')}`;
+
+const artifactsOutputOption = (context: PresetContext): string =>
+  `--output=${outputFile(context, ARTIFACTS_SUFFIX)}`;
 
 const resolvePlaywright = (context: PresetContext): PresetResolution => ({
   command: packageBinaryCommand({
@@ -17,7 +24,7 @@ const resolvePlaywright = (context: PresetContext): PresetResolution => ({
     args: ['test'],
   }),
   phase: RUNNING_PHASE,
-  reportOptions: [`--reporter=dot,json,${runnerReporter('playwright')}`],
+  reportOptions: [reporterOption(), artifactsOutputOption(context)],
   passthroughArgs: [],
   env: { PLAYWRIGHT_JSON_OUTPUT_FILE: outputFile(context, RESULTS_SUFFIX) },
   preSteps: [],
