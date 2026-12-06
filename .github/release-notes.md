@@ -1,4 +1,3 @@
-- tdeck is now published to npm: install it with `pnpm add -D tdeck`.
-- Releases are staged to npm through trusted publishing with provenance and go live after maintainer approval.
+- Fix: the npm package now keeps the `tdeck` command (1.0.3 was staged without it and is not released to npm).
 
-Install with `pnpm add -D github:omega123456/tdeck#1.0.3`.
+Install with `pnpm add -D github:omega123456/tdeck#1.0.4`.
