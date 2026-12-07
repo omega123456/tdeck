@@ -60,6 +60,113 @@
       },
       "default": []
     },
+    "containers": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[\\w.-]+$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "runtime": {
+            "type": "string",
+            "minLength": 1,
+            "description": "compose, compose-exec, docker, docker-exec or a plugin runtime. Other keys are options of that runtime."
+          },
+          "mounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Relative to the config file's directory."
+                },
+                "container": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^\\/"
+                }
+              },
+              "required": [
+                "host",
+                "container"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Host to container path mappings; these win over detected mounts."
+          },
+          "passEnv": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Host environment variables forwarded into the container. Defaults to [CI]."
+          }
+        },
+        "required": [
+          "runtime"
+        ],
+        "description": "Where and how the suite runs inside a container."
+      },
+      "default": {}
+    },
+    "container": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "properties": {
+            "runtime": {
+              "type": "string",
+              "minLength": 1,
+              "description": "compose, compose-exec, docker, docker-exec or a plugin runtime. Other keys are options of that runtime."
+            },
+            "mounts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Relative to the config file's directory."
+                  },
+                  "container": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^\\/"
+                  }
+                },
+                "required": [
+                  "host",
+                  "container"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Host to container path mappings; these win over detected mounts."
+            },
+            "passEnv": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Host environment variables forwarded into the container. Defaults to [CI]."
+            }
+          },
+          "required": [
+            "runtime"
+          ],
+          "description": "Where and how the suite runs inside a container."
+        }
+      ],
+      "description": "Default container for suites that do not set one."
+    },
     "suites": {
       "type": "object",
       "propertyNames": {
@@ -146,6 +253,18 @@
                       "type": "string",
                       "minLength": 1,
                       "description": "Relative to the suite cwd."
+                    },
+                    "container": {
+                      "anyOf": [
+                        {
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      ],
+                      "description": "Runs the step inside the suite's container (true) or a named container. Steps run on the host by default."
                     }
                   },
                   "required": [
@@ -155,6 +274,125 @@
                 }
               ]
             }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "minItems": 1
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      ],
+                      "description": "An argument list (runs without a shell) or a string (runs through the platform shell)."
+                    },
+                    "cwd": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Relative to the suite cwd."
+                    },
+                    "container": {
+                      "anyOf": [
+                        {
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      ],
+                      "description": "Runs the step inside the suite's container (true) or a named container. Steps run on the host by default."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "description": "Always runs after the suite, even when it fails or is interrupted."
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "runtime": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "compose, compose-exec, docker, docker-exec or a plugin runtime. Other keys are options of that runtime."
+                  },
+                  "mounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "host": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Relative to the config file's directory."
+                        },
+                        "container": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^\\/"
+                        }
+                      },
+                      "required": [
+                        "host",
+                        "container"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "Host to container path mappings; these win over detected mounts."
+                  },
+                  "passEnv": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Host environment variables forwarded into the container. Defaults to [CI]."
+                  }
+                },
+                "required": [
+                  "runtime"
+                ],
+                "description": "Where and how the suite runs inside a container."
+              }
+            ]
           },
           "env": {
             "type": "object",

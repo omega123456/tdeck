@@ -13,14 +13,19 @@ import {
   countReading,
   phaseReading,
   plainLine,
-  ProgressKind,
-  type CountReading,
-  type PhaseReading,
   type ProgressReader,
   type ReadLine,
 } from '../model/progress.ts';
+import {
+  PROGRESS_MARKER,
+  type MarkerReading,
+} from '../runner-reporters/marker-line.ts';
 
-export const PROGRESS_MARKER = '@@tdeck-progress ';
+export {
+  markerLine,
+  PROGRESS_MARKER,
+  type MarkerReading,
+} from '../runner-reporters/marker-line.ts';
 
 const NOT_FOUND = -1;
 
@@ -38,21 +43,6 @@ const MarkerPayload = pipe(
 );
 
 type MarkerPayload = InferOutput<typeof MarkerPayload>;
-
-export type MarkerReading = CountReading | PhaseReading;
-
-const countPayload = (reading: CountReading) =>
-  reading.total === null
-    ? { done: reading.done }
-    : { done: reading.done, total: reading.total };
-
-const payloadOf = (reading: MarkerReading) =>
-  reading.kind === ProgressKind.count
-    ? countPayload(reading)
-    : { phase: reading.phase };
-
-export const markerLine = (reading: MarkerReading): string =>
-  `${PROGRESS_MARKER}${JSON.stringify(payloadOf(reading))}\n`;
 
 const readingOf = (payload: MarkerPayload): MarkerReading =>
   'phase' in payload

@@ -1,0 +1,61 @@
+{
+  "name": "fixture-capture",
+  "networks": {
+    "default": {
+      "name": "fixture-capture_default",
+      "ipam": {}
+    }
+  },
+  "services": {
+    "app": {
+      "profiles": [
+        "qa"
+      ],
+      "command": null,
+      "entrypoint": null,
+      "image": "node:22",
+      "networks": {
+        "default": null
+      },
+      "tmpfs": [
+        "/tmp/cache"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/host/project",
+          "target": "/app",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "node_modules",
+          "target": "/app/node_modules",
+          "volume": {}
+        }
+      ],
+      "depends_on": {
+        "db": {
+          "condition": "service_started",
+          "required": true
+        }
+      }
+    },
+    "db": {
+      "profiles": [
+        "backend"
+      ],
+      "command": null,
+      "entrypoint": null,
+      "image": "postgres:17",
+      "networks": {
+        "default": null
+      }
+    }
+  },
+  "volumes": {
+    "node_modules": {
+      "name": "fixture-capture_node_modules"
+    }
+  }
+}

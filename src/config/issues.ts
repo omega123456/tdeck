@@ -81,18 +81,30 @@ function shapeSegment(
 const shapeOf = (segments: readonly PathSegment[]): string =>
   [...segments.keys()].map((index) => shapeSegment(segments, index)).join('.');
 
-function unknownKeySuggestion(
-  issue: Issue,
-  segments: readonly PathSegment[],
-): string | null {
-  if (!isUnknownKey(issue)) return null;
-  const validKeys = KEYS_BY_SHAPE.get(shapeOf(segments.slice(0, -1))) ?? [];
-  return didYouMean(String(issue.input), validKeys);
-}
-
 export interface IssueSite {
   readonly source: SourceLines;
   readonly prefix: readonly PathSegment[];
+  readonly knownKeys?: readonly string[];
+}
+
+function validKeysAt(
+  parent: readonly PathSegment[],
+  site: IssueSite,
+): readonly string[] {
+  const shapeKeys = KEYS_BY_SHAPE.get(shapeOf(parent)) ?? [];
+  const isSiteRoot = parent.length === site.prefix.length;
+  if (!isSiteRoot) return shapeKeys;
+  return site.knownKeys ?? shapeKeys;
+}
+
+function unknownKeySuggestion(
+  issue: Issue,
+  segments: readonly PathSegment[],
+  site: IssueSite,
+): string | null {
+  if (!isUnknownKey(issue)) return null;
+  const validKeys = validKeysAt(segments.slice(0, -1), site);
+  return didYouMean(String(issue.input), validKeys);
 }
 
 const problemFromIssue = (issue: Issue, site: IssueSite): Problem => {
@@ -100,7 +112,7 @@ const problemFromIssue = (issue: Issue, site: IssueSite): Problem => {
   return site.source.problemAt({
     path: segments,
     message: issue.message,
-    suggestion: unknownKeySuggestion(issue, segments),
+    suggestion: unknownKeySuggestion(issue, segments, site),
   });
 };
 

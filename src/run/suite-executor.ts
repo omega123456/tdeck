@@ -23,10 +23,10 @@ import {
   warningInFile,
   type Warning,
 } from '../model/warning.ts';
-import {
-  CommandKind,
-  type FileOutput,
-  type ResultReport,
+import type {
+  FileOutput,
+  HostPathMapper,
+  ResultReport,
 } from '../plugins/contracts.ts';
 import {
   CoverageSetupKind,
@@ -35,16 +35,11 @@ import {
   type ResolvedSuite,
   type SuiteStep,
 } from '../config/resolved.ts';
-import {
-  MissingBinaryError,
-  resolvePackageBinary,
-} from '../presets/node-bin.ts';
-import {
-  COMMAND_NOT_FOUND_EXIT_CODE,
-  runProcess,
-  type ExecutableCommand,
-} from './process.ts';
+import { PathMap } from '../containers/path-map.ts';
+import type { ContainerSessions } from '../containers/sessions.ts';
+import { COMMAND_NOT_FOUND_EXIT_CODE, runProcess } from './process.ts';
 import type { LiveProcesses, TreeOptions } from './process-tree.ts';
+import { isSetupError, launchFor } from './step-launch.ts';
 import { expandReportPath, prepareReportFiles } from './report-files.ts';
 import { SuiteLog } from './suite-log.ts';
 
@@ -56,6 +51,7 @@ export interface ExecutionContext {
   readonly processes: LiveProcesses;
   readonly tree: TreeOptions;
   readonly platform: NodeJS.Platform;
+  readonly containers: ContainerSessions;
   now(): Date;
   onReading(reading: ProgressReading): void;
 }
@@ -91,33 +87,59 @@ class StepChain {
   }
 }
 
-function executableCommand(step: SuiteStep): ExecutableCommand {
-  if (step.command.kind !== CommandKind.packageBinary) return step.command;
-  return resolvePackageBinary(step.command, step.cwd);
-}
-
 async function runStep(step: SuiteStep, run: SuiteRun): Promise<number> {
   run.context.onReading(phaseReading(step.phase));
   try {
-    return await runProcess(
-      { command: executableCommand(step), cwd: step.cwd, env: step.env },
-      { ...run.context, log: run.log, progress: run.suite.progress },
-    );
+    const launch = await launchFor(step, {
+      suiteKey: run.suite.key,
+      projectRoot: run.context.projectRoot,
+      tree: run.context.tree,
+      containers: run.context.containers,
+    });
+    return await runProcess(launch.process, {
+      ...run.context,
+      tree: launch.tree,
+      log: run.log,
+      progress: run.suite.progress,
+    });
   } catch (error) {
-    if (!(error instanceof MissingBinaryError)) throw error;
+    if (!isSetupError(error)) throw error;
     run.log.writeLine(error.message);
     return COMMAND_NOT_FOUND_EXIT_CODE;
   }
 }
 
-async function runSteps(run: SuiteRun): Promise<number> {
+const isAfterStep = (step: SuiteStep): boolean => step.role === StepRole.after;
+
+async function runMainSteps(run: SuiteRun): Promise<number> {
   let chain = StepChain.start();
-  for (const step of run.suite.steps) {
+  for (const step of run.suite.steps.filter((step) => !isAfterStep(step))) {
     if (run.context.signal.aborted) break;
     if (!chain.allows(step)) continue;
     chain = chain.after(step, await runStep(step, run));
   }
   return chain.exitCode;
+}
+
+const NEVER_ABORTED = new AbortController().signal;
+
+async function runAfterSteps(run: SuiteRun): Promise<number> {
+  const cleanupRun = {
+    ...run,
+    context: { ...run.context, signal: NEVER_ABORTED },
+  };
+  let firstFailure = 0;
+  for (const step of run.suite.steps.filter(isAfterStep)) {
+    const exitCode = await runStep(step, cleanupRun);
+    if (firstFailure === 0) firstFailure = exitCode;
+  }
+  return firstFailure;
+}
+
+async function runSteps(run: SuiteRun): Promise<number> {
+  const mainExitCode = await runMainSteps(run);
+  const afterExitCode = await runAfterSteps(run);
+  return mainExitCode === 0 ? afterExitCode : mainExitCode;
 }
 
 const terminationOf = (signal: AbortSignal): SuiteTermination | null => {
@@ -135,7 +157,11 @@ const EMPTY_REPORT: ResultReport = {
 const errorText = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-async function readResults(run: SuiteRun): Promise<ResultReport> {
+interface ReportingRun extends SuiteRun {
+  readonly toHost: HostPathMapper;
+}
+
+async function readResults(run: ReportingRun): Promise<ResultReport> {
   const results = run.suite.results;
   try {
     return await results.adapter.read({
@@ -143,6 +169,7 @@ async function readResults(run: SuiteRun): Promise<ResultReport> {
       cwd: run.suite.cwd,
       projectRoot: run.context.projectRoot,
       failureLocation: run.suite.failureLocation,
+      toHost: run.toHost,
     });
   } catch (error) {
     run.log.writeLine(
@@ -157,13 +184,14 @@ interface CoverageOutcome {
   readonly warnings: readonly Warning[];
 }
 
-async function readCoverage(run: SuiteRun, setup: MeasuredCoverageSetup) {
+async function readCoverage(run: ReportingRun, setup: MeasuredCoverageSetup) {
   if (!isFile(setup.path)) return null;
   try {
     return await setup.adapter.read({
       file: setup.path,
       cwd: run.suite.cwd,
       projectRoot: run.context.projectRoot,
+      toHost: run.toHost,
     });
   } catch (error) {
     run.log.writeLine(
@@ -174,7 +202,7 @@ async function readCoverage(run: SuiteRun, setup: MeasuredCoverageSetup) {
 }
 
 async function measuredCoverage(
-  run: SuiteRun,
+  run: ReportingRun,
   setup: MeasuredCoverageSetup,
 ): Promise<CoverageOutcome> {
   const summary = await readCoverage(run, setup);
@@ -197,7 +225,7 @@ const UNMEASURED_COVERAGE = {
 };
 
 async function coverageOf(
-  run: SuiteRun,
+  run: ReportingRun,
   termination: SuiteTermination | null,
 ): Promise<CoverageOutcome> {
   const setup = run.suite.coverage;
@@ -266,7 +294,7 @@ interface Execution {
 }
 
 async function resultOf(
-  run: SuiteRun,
+  run: ReportingRun,
   execution: Execution,
 ): Promise<SuiteResult> {
   const report = await readResults(run);
@@ -297,6 +325,19 @@ async function resultOf(
   };
 }
 
+const IDENTITY_PATHS = PathMap.identity();
+
+async function hostPathMapper(run: SuiteRun): Promise<HostPathMapper> {
+  const container = run.suite.container;
+  if (container === null) return IDENTITY_PATHS.toHost;
+  try {
+    const prepared = await run.context.containers.prepare(container);
+    return prepared.paths.toHost;
+  } catch {
+    return IDENTITY_PATHS.toHost;
+  }
+}
+
 export async function executeSuite(
   suite: ResolvedSuite,
   context: ExecutionContext,
@@ -314,7 +355,10 @@ export async function executeSuite(
     interval: { start: start, end: context.now() },
     termination: terminationOf(context.signal),
   };
-  const result = await resultOf(run, execution);
+  const result = await resultOf(
+    { ...run, toHost: await hostPathMapper(run) },
+    execution,
+  );
   await run.log.close();
   return result;
 }

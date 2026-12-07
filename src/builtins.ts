@@ -6,6 +6,10 @@ import { llvmJsonAdapter } from './adapters/coverage/llvm-json.ts';
 import { jestJsonAdapter } from './adapters/results/jest-json.ts';
 import { junitAdapter } from './adapters/results/junit.ts';
 import { playwrightJsonAdapter } from './adapters/results/playwright-json.ts';
+import { composeExecRuntime } from './containers/runtimes/compose-exec.ts';
+import { composeRuntime } from './containers/runtimes/compose.ts';
+import { dockerExecRuntime } from './containers/runtimes/docker-exec.ts';
+import { dockerRunRuntime } from './containers/runtimes/docker-run.ts';
 import { definePlugin, type Plugin } from './plugins/contracts.ts';
 import { Registries } from './plugins/registry.ts';
 import { goPreset } from './presets/go.ts';
@@ -54,6 +58,13 @@ const BUILTIN_REPORTERS = [
 
 const BUILTIN_DETECTORS = [regexDetector];
 
+const BUILTIN_CONTAINER_RUNTIMES = [
+  composeRuntime,
+  composeExecRuntime,
+  dockerRunRuntime,
+  dockerExecRuntime,
+];
+
 export const builtinsPlugin: Plugin = definePlugin((registrars) => {
   BUILTIN_RESULT_ADAPTERS.forEach((adapter) =>
     registrars.resultAdapters.register(adapter),
@@ -67,6 +78,9 @@ export const builtinsPlugin: Plugin = definePlugin((registrars) => {
   );
   BUILTIN_DETECTORS.forEach((detector) =>
     registrars.detectors.register(detector),
+  );
+  BUILTIN_CONTAINER_RUNTIMES.forEach((runtime) =>
+    registrars.containerRuntimes.register(runtime),
   );
 });
 

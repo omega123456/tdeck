@@ -38,6 +38,7 @@ test('before steps run first, each with its cwd relative to the suite cwd', asyn
       env: { RUST_LOG: 'info' },
       phase: 'running',
       runsAfterMainFailure: false,
+      container: null,
     },
     {
       role: 'before',
@@ -46,6 +47,7 @@ test('before steps run first, each with its cwd relative to the suite cwd', asyn
       env: { RUST_LOG: 'info' },
       phase: 'running',
       runsAfterMainFailure: false,
+      container: null,
     },
     {
       role: 'before',
@@ -54,6 +56,7 @@ test('before steps run first, each with its cwd relative to the suite cwd', asyn
       env: { RUST_LOG: 'info' },
       phase: 'running',
       runsAfterMainFailure: false,
+      container: null,
     },
   ]);
   expect(backend.steps[BEFORE_STEP_COUNT]).toMatchObject({
@@ -100,6 +103,7 @@ test('a suite without a preset runs its own command in its cwd with its env', as
       env: { CI: 'true' },
       phase: 'running',
       runsAfterMainFailure: false,
+      container: null,
     },
   ]);
   expect(legacy.results.path).toBe(

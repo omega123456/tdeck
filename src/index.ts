@@ -1,4 +1,5 @@
 export * from './plugins/contracts.ts';
+export * from './plugins/container-contracts.ts';
 export * from './model/counts.ts';
 export * from './model/coverage.ts';
 export * from './model/failure.ts';

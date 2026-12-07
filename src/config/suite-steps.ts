@@ -8,8 +8,24 @@ import {
   type StepCommand,
 } from '../plugins/contracts.ts';
 import { placeReportArguments } from '../presets/arguments.ts';
-import { StepRole, type SuiteStep } from './resolved.ts';
-import type { BeforeStepConfig, CommandConfig } from './schema.ts';
+import {
+  failed,
+  problemsOf,
+  succeeded,
+  allSucceeded,
+  type Outcome,
+} from './problems.ts';
+import {
+  StepRole,
+  type ResolvedContainer,
+  type SuiteStep,
+} from './resolved.ts';
+import type {
+  BeforeStepConfig,
+  CommandConfig,
+  StepPlacementConfig,
+} from './schema.ts';
+import { stepContainerFor } from './suite-container.ts';
 import {
   BasisKind,
   toStepCommand,
@@ -19,6 +35,7 @@ import {
 import type { SuiteSubject } from './suite-subject.ts';
 
 export const DEFAULT_PHASE = 'running';
+export const AFTER_PHASE = 'cleaning up';
 
 const CURRENT_DIR = '.';
 const WORD_SEPARATOR = /\s+/;
@@ -70,31 +87,91 @@ function withReportArguments(
 const userEnv = (subject: SuiteSubject): Environment =>
   subject.config.env ?? {};
 
-interface StepCommandSpec {
+interface LifecycleStepSpec {
   readonly command: CommandConfig;
   readonly cwd: string;
+  readonly container: StepPlacementConfig | undefined;
 }
 
-function beforeStepSpec(step: BeforeStepConfig): StepCommandSpec {
-  if (typeof step === 'string') return { command: step, cwd: CURRENT_DIR };
-  if (Array.isArray(step)) return { command: step, cwd: CURRENT_DIR };
-  return { command: step.command, cwd: step.cwd ?? CURRENT_DIR };
-}
-
-function beforeStep(subject: SuiteSubject, step: BeforeStepConfig): SuiteStep {
-  const spec = beforeStepSpec(step);
+function lifecycleStepSpec(step: BeforeStepConfig): LifecycleStepSpec {
+  if (typeof step === 'string') {
+    return { command: step, cwd: CURRENT_DIR, container: undefined };
+  }
+  if (Array.isArray(step)) {
+    return { command: step, cwd: CURRENT_DIR, container: undefined };
+  }
   return {
-    role: StepRole.before,
-    command: toStepCommand(spec.command),
-    cwd: subject.resolvePath(spec.cwd),
-    env: userEnv(subject),
-    phase: DEFAULT_PHASE,
-    runsAfterMainFailure: false,
+    command: step.command,
+    cwd: step.cwd ?? CURRENT_DIR,
+    container: step.container,
   };
 }
 
-const beforeSteps = (subject: SuiteSubject): SuiteStep[] =>
-  (subject.config.before ?? []).map((step) => beforeStep(subject, step));
+interface LifecycleKind {
+  readonly key: 'before' | 'after';
+  readonly role: StepRole;
+  readonly phase: string;
+  readonly runsAfterMainFailure: boolean;
+}
+
+const BEFORE_STEPS: LifecycleKind = {
+  key: 'before',
+  role: StepRole.before,
+  phase: DEFAULT_PHASE,
+  runsAfterMainFailure: false,
+};
+
+const AFTER_STEPS: LifecycleKind = {
+  key: 'after',
+  role: StepRole.after,
+  phase: AFTER_PHASE,
+  runsAfterMainFailure: true,
+};
+
+interface LifecycleEntry {
+  readonly kind: LifecycleKind;
+  readonly step: BeforeStepConfig;
+  readonly index: number;
+}
+
+function lifecycleStep(
+  subject: SuiteSubject,
+  suiteContainer: ResolvedContainer | null,
+  entry: LifecycleEntry,
+): Outcome<SuiteStep> {
+  const spec = lifecycleStepSpec(entry.step);
+  const container = stepContainerFor(subject.containerScope, {
+    placement: spec.container,
+    suiteContainer: suiteContainer,
+    path: subject.path([entry.kind.key, entry.index, 'container']),
+    catalogue: subject.shared.containers,
+  });
+  if (!container.ok) return container;
+  return succeeded({
+    role: entry.kind.role,
+    command: toStepCommand(spec.command),
+    cwd: subject.resolvePath(spec.cwd),
+    env: userEnv(subject),
+    phase: entry.kind.phase,
+    runsAfterMainFailure: entry.kind.runsAfterMainFailure,
+    container: container.value,
+  });
+}
+
+const lifecycleSteps = (
+  subject: SuiteSubject,
+  suiteContainer: ResolvedContainer | null,
+  kind: LifecycleKind,
+): Outcome<SuiteStep[]> =>
+  allSucceeded(
+    (subject.config[kind.key] ?? []).map((step, index) =>
+      lifecycleStep(subject, suiteContainer, {
+        kind: kind,
+        step: step,
+        index: index,
+      }),
+    ),
+  );
 
 interface PresetStepSpec {
   readonly role: StepRole;
@@ -103,13 +180,20 @@ interface PresetStepSpec {
   readonly runsAfterMainFailure: boolean;
 }
 
+interface PresetStepsSetup {
+  readonly resolution: PresetResolution;
+  readonly container: ResolvedContainer | null;
+}
+
 class PresetStepBuilder {
   readonly #cwd: string;
   readonly #env: Environment;
+  readonly #container: ResolvedContainer | null;
 
-  constructor(subject: SuiteSubject, resolution: PresetResolution) {
+  constructor(subject: SuiteSubject, planned: PresetStepsSetup) {
     this.#cwd = subject.cwd;
-    this.#env = { ...resolution.env, ...userEnv(subject) };
+    this.#env = { ...planned.resolution.env, ...userEnv(subject) };
+    this.#container = planned.container;
   }
 
   step(spec: PresetStepSpec): SuiteStep {
@@ -120,13 +204,21 @@ class PresetStepBuilder {
       env: this.#env,
       phase: spec.phase,
       runsAfterMainFailure: spec.runsAfterMainFailure,
+      container: this.#container,
     };
   }
 }
 
-function presetSteps(subject: SuiteSubject, plan: PresetPlan): SuiteStep[] {
+function presetSteps(
+  subject: SuiteSubject,
+  plan: PresetPlan,
+  container: ResolvedContainer | null,
+): SuiteStep[] {
   const resolution = plan.resolution;
-  const builder = new PresetStepBuilder(subject, resolution);
+  const builder = new PresetStepBuilder(subject, {
+    resolution: resolution,
+    container: container,
+  });
   const baseCommand = plan.override ?? resolution.command;
   const preSteps = resolution.preSteps.map((step) =>
     builder.step({ ...step, role: StepRole.pre, runsAfterMainFailure: false }),
@@ -143,24 +235,48 @@ function presetSteps(subject: SuiteSubject, plan: PresetPlan): SuiteStep[] {
   return [...preSteps, mainStep, ...postSteps];
 }
 
-const commandStep = (subject: SuiteSubject, plan: CommandBasis): SuiteStep => ({
+const commandStep = (
+  subject: SuiteSubject,
+  plan: CommandBasis,
+  container: ResolvedContainer | null,
+): SuiteStep => ({
   role: StepRole.main,
   command: plan.command,
   cwd: subject.cwd,
   env: userEnv(subject),
   phase: DEFAULT_PHASE,
   runsAfterMainFailure: false,
+  container: container,
 });
 
-export const stepsFor = (
+const mainSteps = (
   subject: SuiteSubject,
   plan: SuitePlan,
-): SuiteStep[] => [
-  ...beforeSteps(subject),
-  ...(plan.kind === BasisKind.preset
-    ? presetSteps(subject, plan)
-    : [commandStep(subject, plan)]),
-];
+  container: ResolvedContainer | null,
+): SuiteStep[] =>
+  plan.kind === BasisKind.preset
+    ? presetSteps(subject, plan, container)
+    : [commandStep(subject, plan, container)];
+
+export interface StepsRequest {
+  readonly plan: SuitePlan;
+  readonly container: ResolvedContainer | null;
+}
+
+export function stepsFor(
+  subject: SuiteSubject,
+  request: StepsRequest,
+): Outcome<SuiteStep[]> {
+  const before = lifecycleSteps(subject, request.container, BEFORE_STEPS);
+  const after = lifecycleSteps(subject, request.container, AFTER_STEPS);
+  if (!before.ok) return failed([...before.problems, ...problemsOf(after)]);
+  if (!after.ok) return after;
+  return succeeded([
+    ...before.value,
+    ...mainSteps(subject, request.plan, request.container),
+    ...after.value,
+  ]);
+}
 
 function commandName(command: StepCommand): string {
   if (command.kind === CommandKind.packageBinary) return command.binary;

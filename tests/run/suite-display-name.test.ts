@@ -28,6 +28,7 @@ import {
 import { executeSuite } from '../../src/run/suite-executor.ts';
 import { regexDetector } from '../../src/warnings/regex-detector.ts';
 import { FakeStream, STARTED_AT } from '../builders.ts';
+import { unusedContainerSessions } from '../fakes.ts';
 
 const TWO_SUITES = 2;
 const TERM_COLS = 80;
@@ -61,6 +62,7 @@ const makeContext = (root: string) => {
       graceMs: TERMINATION_GRACE_MS,
     },
     platform: process.platform,
+    containers: unusedContainerSessions(root),
     now: () => {
       ticks += 1;
       return addSeconds(STARTED_AT, ticks);
@@ -76,6 +78,7 @@ const stepOf = (dir: string, code: string) => ({
   env: {},
   phase: 'running',
   runsAfterMainFailure: false,
+  container: null,
 });
 
 function makeSuite(
@@ -88,6 +91,7 @@ function makeSuite(
     name: 'Core API',
     runner: 'stub',
     cwd: dir,
+    container: null,
     tags: [],
     exclusive: false,
     steps: [],

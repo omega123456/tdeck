@@ -1,5 +1,18 @@
 import path from 'node:path';
-import { array, number, optional, strictObject, string } from 'valibot';
+import {
+  array,
+  boolean,
+  number,
+  optional,
+  strictObject,
+  string,
+} from 'valibot';
+import {
+  defineContainerRuntime,
+  type ContainerMount,
+  type ContainerRuntime,
+  type ContainerTarget,
+} from '../src/plugins/container-contracts.ts';
 import { emptyCounts } from '../src/model/counts.ts';
 import {
   argvCommand,
@@ -18,6 +31,8 @@ import {
   type WarningDetector,
 } from '../src/plugins/contracts.ts';
 import { NEXTEST_COUNTER } from '../src/progress/regex.ts';
+import { ContainerSessions } from '../src/containers/sessions.ts';
+import { RUNNER_REPORTERS_DIR } from '../src/presets/shared.ts';
 import { Registries } from '../src/plugins/registry.ts';
 
 export const fakeResultAdapter = (name: string): ResultAdapter => ({
@@ -246,6 +261,30 @@ export const fakeShellPreset: Preset = definePreset({
   }),
 });
 
+export interface FakeTargetParts {
+  readonly mounts: readonly ContainerMount[];
+  readonly shadowed: readonly string[];
+}
+
+export const fakeTarget = (parts: FakeTargetParts): ContainerTarget => ({
+  mounts: parts.mounts,
+  shadowed: parts.shadowed,
+  command: (invocation) => ({
+    argv: ['fake-engine', invocation.workdir, ...invocation.argv],
+    env: invocation.env,
+  }),
+  signal: (invocation, signal) => ['fake-engine', signal, invocation.name],
+});
+
+export const fakeComposeRuntime: ContainerRuntime = defineContainerRuntime({
+  name: 'compose',
+  optionsSchema: strictObject({
+    service: string(),
+    deps: optional(boolean(), false),
+  }),
+  prepare: () => Promise.resolve(fakeTarget({ mounts: [], shadowed: [] })),
+});
+
 export function fakeRegistries(): Registries {
   const registries = new Registries();
   ['junit', 'playwright-json'].forEach((name) =>
@@ -274,5 +313,17 @@ export function fakeRegistries(): Registries {
   );
   registries.detectors.register(fakeRegexDetector);
   registries.detectors.register(fakeThresholdDetector);
+  registries.containerRuntimes.register(fakeComposeRuntime);
   return registries;
 }
+
+export const sameHostPath = (file: string): string => file;
+
+export const unusedContainerSessions = (root: string): ContainerSessions =>
+  new ContainerSessions({
+    projectRoot: root,
+    outputDir: path.join(root, 'test-results'),
+    reportersDir: RUNNER_REPORTERS_DIR,
+    hostUser: null,
+    capture: () => Promise.reject(new Error('no container runtime in tests')),
+  });

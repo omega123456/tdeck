@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=./node_modules/tdeck/schema/config.json
+title: music-player
+concurrency: 2
+
+containers:
+  node:
+    runtime: compose
+    service: vitest
+  php:
+    runtime: compose
+    service: cli
+  browser:
+    runtime: compose
+    service: playwright
+    deps: true
+  ci-node:
+    runtime: docker
+    image: node:22
+    passEnv: [CI, GITHUB_ACTIONS]
+
+suites:
+  js:
+    preset: vitest
+    container: node
+    coverage:
+      gates: { lines: 90, functions: 90, statements: 90 }
+    tags: [unit]
+
+  php:
+    preset: phpunit
+    container: php
+    coverage:
+      gates: { lines: 90 }
+    tags: [unit]
+
+  e2e:
+    preset: playwright
+    container: browser
+    exclusive: true
+    before:
+      - command: [composer, install, --no-interaction]
+        container: php
+      - command: [pnpm, build]
+        container: node
+      - [docker, compose, --profile, e2e, up, -d, --wait, app-e2e, nginx-e2e]
+    after:
+      - [docker, compose, --profile, e2e, stop, app-e2e, nginx-e2e]
+    tags: [e2e]
+
+  lint:
+    container: ci-node
+    command: [npx, --no, eslint, ., -f, junit, -o, test-results/lint.xml]
+    results: { format: junit, path: test-results/lint.xml }
+    tags: [lint]

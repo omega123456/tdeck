@@ -3,6 +3,8 @@ import {
   boolean,
   description,
   integer,
+  literal,
+  looseObject,
   maxValue,
   minEntries,
   minLength,
@@ -88,14 +90,73 @@ const Command = pipe(
   ),
 );
 
-const BeforeStepObject = strictObject({
+const StepPlacement = pipe(
+  union(
+    [literal(true), NonEmptyText],
+    expected("true (the suite's container) or a container name"),
+  ),
+  description(
+    "Runs the step inside the suite's container (true) or a named container. Steps run on the host by default.",
+  ),
+);
+
+const LifecycleStepObject = strictObject({
   command: Command,
   cwd: optional(pipe(NonEmptyText, description('Relative to the suite cwd.'))),
+  container: optional(StepPlacement),
 });
 
-const BeforeStep = union(
-  [ArgumentCommand, NonEmptyText, BeforeStepObject],
-  expected('a command or { command, cwd }'),
+const LifecycleStep = union(
+  [ArgumentCommand, NonEmptyText, LifecycleStepObject],
+  expected('a command or { command, cwd, container }'),
+);
+
+const ABSOLUTE_CONTAINER_PATH = /^\//;
+
+const MountSchema = strictObject({
+  host: pipe(
+    NonEmptyText,
+    description("Relative to the config file's directory."),
+  ),
+  container: pipe(
+    NonEmptyText,
+    regex(ABSOLUTE_CONTAINER_PATH, expected('an absolute container path')),
+  ),
+});
+
+export const CONTAINER_KEYS = ['runtime', 'mounts', 'passEnv'] as const;
+
+const ContainerSchema = pipe(
+  looseObject({
+    runtime: pipe(
+      NonEmptyText,
+      description(
+        'compose, compose-exec, docker, docker-exec or a plugin runtime. Other keys are options of that runtime.',
+      ),
+    ),
+    mounts: optional(
+      pipe(
+        array(MountSchema, expected('a list of { host, container }')),
+        description(
+          'Host to container path mappings; these win over detected mounts.',
+        ),
+      ),
+    ),
+    passEnv: optional(
+      pipe(
+        TextList,
+        description(
+          'Host environment variables forwarded into the container. Defaults to [CI].',
+        ),
+      ),
+    ),
+  }),
+  description('Where and how the suite runs inside a container.'),
+);
+
+const ContainerReference = union(
+  [NonEmptyText, ContainerSchema],
+  expected('a container name or a container definition'),
 );
 
 const ResultsSchema = strictObject({
@@ -164,7 +225,21 @@ export const SuiteSchema = strictObject({
   name: optional(NonEmptyText),
   runner: optional(NonEmptyText),
   command: optional(Command),
-  before: optional(array(BeforeStep, expected('a list of steps'))),
+  before: optional(array(LifecycleStep, expected('a list of steps'))),
+  after: optional(
+    pipe(
+      array(LifecycleStep, expected('a list of steps')),
+      description(
+        'Always runs after the suite, even when it fails or is interrupted.',
+      ),
+    ),
+  ),
+  container: optional(
+    union(
+      [NonEmptyText, literal(false), ContainerSchema],
+      expected('a container name, a container definition or false'),
+    ),
+  ),
   env: optional(EnvSchema),
   cwd: optional(
     pipe(NonEmptyText, description("Defaults to the config file's directory.")),
@@ -185,13 +260,17 @@ export const SuiteSchema = strictObject({
   ),
 });
 
-const SuiteKey = pipe(
-  string(),
-  regex(
-    SUITE_KEY_PATTERN,
-    expected('a suite key made of letters, digits, ".", "_" or "-"'),
-  ),
-);
+const keyOf = (kind: string) =>
+  pipe(
+    string(),
+    regex(
+      SUITE_KEY_PATTERN,
+      expected(`a ${kind} key made of letters, digits, ".", "_" or "-"`),
+    ),
+  );
+
+const SuiteKey = keyOf('suite');
+const ContainerKey = keyOf('container');
 
 export const ConfigSchema = strictObject({
   $schema: optional(string()),
@@ -210,6 +289,16 @@ export const ConfigSchema = strictObject({
   reporter: optional(NonEmptyText, AUTO_REPORTER),
   reporters: optional(TextList, []),
   plugins: optional(TextList, []),
+  containers: optional(
+    record(ContainerKey, ContainerSchema, expected('a mapping of containers')),
+    {},
+  ),
+  container: optional(
+    pipe(
+      ContainerReference,
+      description('Default container for suites that do not set one.'),
+    ),
+  ),
   suites: pipe(
     record(SuiteKey, SuiteSchema, expected('a mapping of suites')),
     minEntries(1, expected('at least one suite')),
@@ -220,7 +309,11 @@ export type ConfigInput = InferInput<typeof ConfigSchema>;
 export type Config = InferOutput<typeof ConfigSchema>;
 export type SuiteConfig = InferOutput<typeof SuiteSchema>;
 export type CommandConfig = InferOutput<typeof Command>;
-export type BeforeStepConfig = InferOutput<typeof BeforeStep>;
+export type BeforeStepConfig = InferOutput<typeof LifecycleStep>;
+export type AfterStepConfig = BeforeStepConfig;
+export type ContainerConfig = InferOutput<typeof ContainerSchema>;
+export type ContainerReferenceConfig = InferOutput<typeof ContainerReference>;
+export type StepPlacementConfig = InferOutput<typeof StepPlacement>;
 export type ResultsConfig = InferOutput<typeof ResultsSchema>;
 export type CoverageConfig = InferOutput<typeof CoverageSchema>;
 export type WarningRuleConfig = InferOutput<typeof WarningRule>;
@@ -234,4 +327,5 @@ export const KEYS_BY_SHAPE: ReadonlyMap<string, readonly string[]> = new Map([
   ['suites.*', Object.keys(SuiteSchema.entries)],
   ['suites.*.results', Object.keys(ResultsSchema.entries)],
   ['suites.*.coverage', Object.keys(CoverageSchema.entries)],
+  ['suites.*.container.mounts.#', Object.keys(MountSchema.entries)],
 ]);

@@ -7,6 +7,7 @@ import { junitAdapter } from '../../src/adapters/results/junit.ts';
 import { playwrightJsonAdapter } from '../../src/adapters/results/playwright-json.ts';
 import { childText, elementsNamed, readXml } from '../../src/adapters/xml.ts';
 import { fixture } from '../builders.ts';
+import { sameHostPath } from '../fakes.ts';
 
 const tempDirs: string[] = [];
 
@@ -31,6 +32,7 @@ const contextFor = (
   files: files,
   cwd: cwd,
   projectRoot: root,
+  toHost: sameHostPath,
   failureLocation: null,
 });
 

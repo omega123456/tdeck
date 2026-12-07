@@ -1,12 +1,17 @@
 import path from 'node:path';
+import type { HostPathMapper } from '../plugins/contracts.ts';
 
 export interface PathBase {
   readonly cwd: string;
   readonly projectRoot: string;
+  readonly toHost: HostPathMapper;
 }
 
+export const hostPathOf = (base: PathBase, file: string): string =>
+  path.resolve(base.cwd, base.toHost(file));
+
 export const projectPath = (base: PathBase, file: string): string =>
-  path.relative(base.projectRoot, path.resolve(base.cwd, file));
+  path.relative(base.projectRoot, hostPathOf(base, file));
 
 const PERCENT = 100;
 const DECIMAL_PLACES = 100;

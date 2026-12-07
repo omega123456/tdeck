@@ -27,9 +27,42 @@ export const posixTreeSignals: TreeSignals = {
 export type CommandRunner = (command: string, args: readonly string[]) => void;
 
 const runDetached: CommandRunner = (command, args) => {
-  const child = spawn(command, args, { stdio: 'ignore', windowsHide: true });
+  const child = spawn(command, args, {
+    stdio: 'ignore',
+    windowsHide: true,
+    detached: true,
+  });
   child.on('error', () => undefined);
+  child.unref();
 };
+
+const runArgv = (run: CommandRunner, argv: readonly string[]): void => {
+  const [command, ...args] = argv;
+  run(command, args);
+};
+
+export interface ContainerSignalCommands {
+  readonly terminate: readonly string[] | null;
+  readonly kill: readonly string[] | null;
+}
+
+export const containerTreeSignals = (
+  host: TreeSignals,
+  commands: ContainerSignalCommands,
+  run: CommandRunner = runDetached,
+): TreeSignals => ({
+  terminate: (pid) => {
+    if (commands.terminate === null) {
+      host.terminate(pid);
+      return;
+    }
+    runArgv(run, commands.terminate);
+  },
+  kill: (pid) => {
+    if (commands.kill !== null) runArgv(run, commands.kill);
+    host.kill(pid);
+  },
+});
 
 export const windowsTreeSignals = (
   run: CommandRunner = runDetached,

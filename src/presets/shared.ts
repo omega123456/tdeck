@@ -20,8 +20,10 @@ export const coverageDir = (context: PresetContext): string =>
 export const packageFile = (relativePath: string): string =>
   fileURLToPath(new URL(relativePath, import.meta.url));
 
+export const RUNNER_REPORTERS_DIR = packageFile('../runner-reporters');
+
 export const runnerReporter = (runner: string): string =>
-  packageFile(`../runner-reporters/${runner}${MODULE_EXTENSION}`);
+  path.join(RUNNER_REPORTERS_DIR, `${runner}${MODULE_EXTENSION}`);
 
 export const junitReport = (context: PresetContext): ReportLocation => ({
   format: JUNIT_FORMAT,

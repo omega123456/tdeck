@@ -4,10 +4,12 @@ import {
   messageLines,
   textLines,
 } from '../../src/adapters/failure-text.ts';
+import { sameHostPath } from '../fakes.ts';
 
 const LOCATION_CONTEXT = {
   cwd: '/project',
   projectRoot: '/project',
+  toHost: sameHostPath,
   failureLocation: null,
 };
 
@@ -26,6 +28,7 @@ test('findLocation resolves paths relative to cwd against projectRoot', () => {
     findLocation(sample, {
       cwd: '/project/src-tauri',
       projectRoot: '/project',
+      toHost: sameHostPath,
       failureLocation: null,
     }),
   ).toEqual({

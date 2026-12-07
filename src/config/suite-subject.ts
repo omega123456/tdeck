@@ -8,11 +8,13 @@ import type {
 } from './problems.ts';
 import type { RunSettings } from './resolved.ts';
 import type { SuiteConfig } from './schema.ts';
+import type { ContainerCatalogue, ContainerScope } from './suite-container.ts';
 
 export interface SharedContext {
   readonly registries: Registries;
   readonly source: SourceLines;
   readonly settings: RunSettings;
+  readonly containers: ContainerCatalogue;
 }
 
 const SUITES_KEY = 'suites';
@@ -36,6 +38,14 @@ export class SuiteSubject {
 
   get registries(): Registries {
     return this.shared.registries;
+  }
+
+  get containerScope(): ContainerScope {
+    return {
+      registries: this.shared.registries,
+      source: this.shared.source,
+      projectRoot: this.shared.settings.projectRoot,
+    };
   }
 
   get coverageOn(): boolean {

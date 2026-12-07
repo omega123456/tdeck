@@ -159,7 +159,10 @@ async function readReport(
   adapter: ResultAdapterContext,
 ): Promise<ResultReport> {
   const report = parse(ReportSchema, JSON.parse(await readFile(file, 'utf8')));
-  const context = { adapter: adapter, rootDir: report.config.rootDir };
+  const context = {
+    adapter: adapter,
+    rootDir: adapter.toHost(report.config.rootDir),
+  };
   const entries = collectSpecs(report.suites.map(suiteNode)).flatMap((spec) =>
     spec.tests.map((test) => ({ spec: spec, test: test })),
   );
