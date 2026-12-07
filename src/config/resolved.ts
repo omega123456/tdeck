@@ -6,6 +6,10 @@ import type {
   SuiteIdentity,
 } from '../model/run.ts';
 import type {
+  ContainerMount,
+  ContainerRuntime,
+} from '../plugins/container-contracts.ts';
+import type {
   CoverageAdapter,
   Environment,
   ResultAdapter,
@@ -37,9 +41,18 @@ export const StepRole = {
   pre: 'pre',
   main: 'main',
   post: 'post',
+  after: 'after',
 } as const;
 
 export type StepRole = (typeof StepRole)[keyof typeof StepRole];
+
+export interface ResolvedContainer {
+  readonly name: string;
+  readonly runtime: ContainerRuntime;
+  readonly options: unknown;
+  readonly mounts: readonly ContainerMount[];
+  readonly passEnv: readonly string[];
+}
 
 export interface SuiteStep {
   readonly role: StepRole;
@@ -48,6 +61,7 @@ export interface SuiteStep {
   readonly env: Environment;
   readonly phase: string;
   readonly runsAfterMainFailure: boolean;
+  readonly container: ResolvedContainer | null;
 }
 
 export interface ResolvedResults {
@@ -83,6 +97,7 @@ export interface ResolvedWarningRule {
 
 export interface ResolvedSuite extends SuiteIdentity {
   readonly cwd: string;
+  readonly container: ResolvedContainer | null;
   readonly tags: readonly string[];
   readonly exclusive: boolean;
   readonly steps: readonly SuiteStep[];

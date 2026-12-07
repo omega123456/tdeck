@@ -26,6 +26,7 @@ const { values } = parseArgs({
     'record-file': { type: 'string' },
     label: { type: 'string' },
     'grandchild-pid': { type: 'string' },
+    'print-env': { type: 'string', multiple: true },
   },
   strict: true,
 });
@@ -77,6 +78,10 @@ record('start');
 
 for (const line of values.log ?? []) {
   process.stdout.write(`${line}\n`);
+}
+
+for (const name of values['print-env'] ?? []) {
+  process.stdout.write(`${name}=${process.env[name]}\n`);
 }
 
 if (values.marker === true) {

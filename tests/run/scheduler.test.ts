@@ -102,6 +102,7 @@ function stubSuite(
     name: key,
     runner: 'stub',
     cwd: dir,
+    container: null,
     tags: [],
     exclusive: options.exclusive ?? false,
     steps: [
@@ -112,6 +113,7 @@ function stubSuite(
         env: {},
         phase: 'running',
         runsAfterMainFailure: false,
+        container: null,
       },
     ],
     progress: new MarkerProgressReader(),
@@ -252,18 +254,13 @@ function slowPartialSuite(dir: string): ResolvedSuite {
       'setInterval(() => {}, 1000);',
     ].join('\n'),
   );
+  const base = stubSuite(dir, 'slow');
   return {
-    ...stubSuite(dir, 'slow'),
-    steps: [
-      {
-        role: StepRole.main,
-        command: argvCommand([process.execPath, slowScript]),
-        cwd: dir,
-        env: {},
-        phase: 'running',
-        runsAfterMainFailure: false,
-      },
-    ],
+    ...base,
+    steps: base.steps.map((step) => ({
+      ...step,
+      command: argvCommand([process.execPath, slowScript]),
+    })),
   };
 }
 

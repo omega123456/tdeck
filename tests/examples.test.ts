@@ -61,6 +61,7 @@ test('every example config matches schema/config.json and resolves with built-in
   const validate = new Ajv().compile(readSchema(CONFIG_SCHEMA_FILE));
   const files = exampleFiles();
   expect(files).toEqual([
+    'containers.yml',
     'generic-junit.yml',
     'gitviewer.yml',
     'go.yml',
@@ -155,4 +156,25 @@ test('examples/gitviewer.yml resolves backend nextest steps with cwds and rustup
   const mainArgv = argvOf(nextestSteps[1].command);
   expect(mainArgv.slice(-TEST_ARGS.length)).toEqual(TEST_ARGS);
   expect(nextestSteps[2].runsAfterMainFailure).toBe(true);
+});
+
+test('examples/containers.yml places suites and lifecycle steps in their containers', async () => {
+  const resolved = await resolveExample('containers.yml');
+  const containerOf = (key: string) => suiteNamed(resolved, key).container;
+  expect(containerOf('js')?.name).toBe('node');
+  expect(containerOf('php')?.options).toMatchObject({
+    service: 'cli',
+    deps: false,
+  });
+  expect(containerOf('lint')?.passEnv).toEqual(['CI', 'GITHUB_ACTIONS']);
+  const e2e = suiteNamed(resolved, 'e2e');
+  expect(
+    e2e.steps.map((step) => [step.role, step.container?.name ?? 'host']),
+  ).toEqual([
+    [StepRole.before, 'php'],
+    [StepRole.before, 'node'],
+    [StepRole.before, 'host'],
+    [StepRole.main, 'browser'],
+    [StepRole.after, 'host'],
+  ]);
 });

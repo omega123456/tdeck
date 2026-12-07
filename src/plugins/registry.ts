@@ -1,3 +1,4 @@
+import type { ContainerRuntime } from './container-contracts.ts';
 import type {
   CoverageAdapter,
   PluginRegistrars,
@@ -62,4 +63,7 @@ export class Registries implements PluginRegistrars {
   readonly presets = new Registry<Preset>('preset');
   readonly reporters = new Registry<ReporterDefinition>('reporter');
   readonly detectors = new Registry<WarningDetector>('warning detector');
+  readonly containerRuntimes = new Registry<ContainerRuntime>(
+    'container runtime',
+  );
 }

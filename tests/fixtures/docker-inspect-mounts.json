@@ -1,0 +1,20 @@
+[
+  {
+    "Type": "bind",
+    "Source": "/host/project",
+    "Destination": "/app",
+    "Mode": "",
+    "RW": true,
+    "Propagation": "rprivate"
+  },
+  {
+    "Type": "volume",
+    "Name": "tdeck-fixture-nm",
+    "Source": "/var/lib/docker/volumes/tdeck-fixture-nm/_data",
+    "Destination": "/app/node_modules",
+    "Driver": "local",
+    "Mode": "z",
+    "RW": true,
+    "Propagation": ""
+  }
+]

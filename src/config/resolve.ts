@@ -22,6 +22,7 @@ import {
   runSettingsFor,
 } from './settings.ts';
 import { resolveSuite } from './suite.ts';
+import { containerCatalogueFor } from './suite-container.ts';
 import { SuiteSubject } from './suite-subject.ts';
 
 export * from './resolved.ts';
@@ -86,10 +87,20 @@ function resolveValidated(
   config: Config,
 ): Outcome<ResolvedConfig> {
   const settings = runSettingsFor({ ...request, config: config });
+  const containers = containerCatalogueFor(
+    {
+      registries: request.registries,
+      source: request.loaded.source,
+      projectRoot: settings.projectRoot,
+    },
+    config,
+  );
+  if (!containers.ok) return failed(containers.problems);
   const shared = {
     registries: request.registries,
     source: request.loaded.source,
     settings: settings,
+    containers: containers.value,
   };
   const usage = overrideProblems(request.overrides);
   const reporters = reporterSelectionFor({ ...request, config: config });

@@ -5,7 +5,8 @@ A stack-agnostic terminal dashboard for running test suites across languages and
 - **One dashboard for every stack:** built-in presets for Vitest, Jest, Playwright, cargo-nextest, pytest, Go (`gotestsum`), and PHPUnit, plus generic JUnit/LCOV/Cobertura support for any other runner.
 - **Unified terminal UX:** live TTY panel with progress bars and height-aware collapsing, plain append-only output for pipes/screen readers, GitHub Actions annotations, and a versioned JSON report (`tdeck-report.json`).
 - **One authority for coverage gates & warnings:** tdeck evaluates coverage gates itself, lists files below gate, and groups warnings by rule label.
-- **Extensible by design:** five plugin registries (result adapters, coverage adapters, presets, reporters, warning detectors) using the exact same contracts as built-ins.
+- **Runs where your tests run:** any suite can run inside a container (`docker compose run`, `compose exec`, `docker run`, `docker exec`, or a plugin runtime). Report paths, env, progress, cancellation and failure locations work exactly as on the host.
+- **Extensible by design:** six plugin registries (result adapters, coverage adapters, presets, reporters, warning detectors, container runtimes) using the exact same contracts as built-ins.
 
 Requires **Node.js `>=22.18`** (ESM).
 
@@ -121,9 +122,60 @@ Key rules:
 - **Relative paths** inside a suite resolve against the suite's `cwd` (which defaults to the config file's directory). `before` step `cwd` resolves against the suite's `cwd`.
 - **`command` form:** suites using an argument-injecting preset (all built-ins) must use an argument array if overriding `command`. String commands run through the platform shell and are valid when no argument-injecting preset is used.
 - **`exclusive: true`** waits until all running suites finish, runs alone, and blocks later suites until it completes.
+- **`after` steps** take the same forms as `before` steps and always run once the suite ends, whether it passed, failed or was interrupted. Use them for teardown. An `after` step that fails turns a passing suite into a failure; it never hides an earlier failure.
 - **Per-suite logs** are written to `<outputDir>/logs/<key>.log`, with progress markers stripped.
 
-More sample configurations live in `examples/` (`gitviewer.yml`, `python.yml`, `go.yml`, `php.yml`, `jest.yml`, `generic-junit.yml`, and `with-plugin.yml`).
+More sample configurations live in `examples/` (`gitviewer.yml`, `python.yml`, `go.yml`, `php.yml`, `jest.yml`, `generic-junit.yml`, `containers.yml`, and `with-plugin.yml`).
+
+## Containers
+
+Give a suite a `container` and tdeck runs its test command inside that container. Everything else works as on the host: presets, report paths, coverage gates, live progress, env, Ctrl-C and failure locations. You do not map paths by hand. tdeck works out the host ↔ container mapping from the runtime (for example from `docker compose config`) and translates in both directions.
+
+```yaml
+container: node # optional default for every suite
+containers:
+  node: { runtime: compose, service: vitest }
+  php: { runtime: compose, service: cli }
+  browser: { runtime: compose, service: playwright, deps: true }
+
+suites:
+  js: { preset: vitest, container: node }
+  php: { preset: phpunit, container: php }
+  e2e:
+    preset: playwright
+    container: browser
+    before:
+      - { command: [composer, install], container: php }
+      - [docker, compose, --profile, e2e, up, -d, --wait, app-e2e]
+    after:
+      - [docker, compose, --profile, e2e, stop, app-e2e]
+  lint:
+    command: [make, lint]
+    container: false
+    results: { format: junit, path: lint.xml }
+```
+
+- A suite's `container` is a name from `containers`, an inline definition, or `false` to opt out of the top-level default.
+- Preset pre, main and post steps run in the suite's container. `before` and `after` steps run on the host unless they set `container: true` (the suite's container) or `container: <name>`.
+- Every definition takes `runtime` plus that runtime's options. Two more keys work with any runtime:
+  - `mounts: [{ host, container }]` adds or overrides path mappings. `host` is relative to the config file.
+  - `passEnv` lists host variables to forward. The default is `[CI]`. Suite `env` and preset env (such as Playwright's JSON output path) are always forwarded, with host paths rewritten to container paths.
+
+| Runtime        | Runs                                               | Options                                                                                                          | Path mapping from                   |
+| -------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `compose`      | `docker compose run --rm` (one container per step) | `service`, `files`, `project`, `profiles`, `deps` (default `false` → `--no-deps`), `runArgs`, `engine`           | `docker compose config` bind mounts |
+| `compose-exec` | `docker compose exec` into a running service       | `service`, `files`, `project`, `profiles`, `execArgs`, `engine`                                                  | `docker compose config` bind mounts |
+| `docker`       | `docker run --rm <image>`                          | `image`, `mountAt` (default `/workspace`), `user` (`host` default, `image`, or a user spec), `runArgs`, `engine` | the project mounted at `mountAt`    |
+| `docker-exec`  | `docker exec` into a running container             | `container`, `execArgs`, `engine`                                                                                | `docker inspect` bind mounts        |
+
+How it works:
+
+- **Paths:** absolute host paths in the step's arguments and env are rewritten to container paths. Absolute container paths found in reports (JUnit `file`, Cobertura `<source>`, Istanbul keys, Playwright `rootDir`, stack traces) are rewritten back, so failures show as `tests/FooTest.php:5`. Paths hidden inside the container by a named volume or tmpfs (such as a container-only `node_modules`) are never mapped.
+- **Profiles:** `compose` adds `--profile` for the service and for every service it depends on. Set `profiles` to choose them yourself.
+- **Runners:** a preset's package binary runs as `npx --no <binary>` inside the container, so the container's own install is used. tdeck copies its progress reporters into `<outputDir>/.tdeck/` so the container can load them.
+- **Requirements:** the output directory and the suite `cwd` must be visible inside the container. tdeck stops with a clear message if they are not.
+- **Cancellation:** Ctrl-C and bail send `TERM` to the container (`docker kill --signal TERM`). After 5 seconds tdeck force-removes it (`docker rm --force`). The `*-exec` runtimes signal the test process inside the running container. Nothing is left running, even for services without `init: true`.
+- **Other engines:** set `engine: [podman]` (or any compatible CLI) on a definition.
 
 ## Presets
 
@@ -270,6 +322,53 @@ export default definePlugin((registrars) => {
   });
 });
 ```
+
+### Container runtimes
+
+A container runtime turns a container definition into commands. Options are validated by its `optionsSchema` (the keys `runtime`, `mounts` and `passEnv` are handled by tdeck). `prepare` runs once per tdeck run, when the first suite using the container starts. It returns the mounts it found and builds the host command for each step. Throw `ContainerSetupError` to fail the suite with a readable reason.
+
+```ts
+import {
+  defineContainerRuntime,
+  definePlugin,
+  type ContainerTarget,
+} from 'tdeck';
+import { strictObject, string } from 'valibot';
+
+const kubectl = defineContainerRuntime({
+  name: 'kubectl',
+  optionsSchema: strictObject({ pod: string() }),
+  prepare: async ({ options, projectRoot }): Promise<ContainerTarget> => ({
+    mounts: [{ host: projectRoot, container: '/srv/app' }],
+    shadowed: [],
+    command: (invocation) => ({
+      argv: [
+        'kubectl',
+        'exec',
+        options.pod,
+        '--',
+        'env',
+        ...Object.entries(invocation.env).map(
+          ([key, value]) => `${key}=${value}`,
+        ),
+        'sh',
+        '-c',
+        'cd "$0" && exec "$@"',
+        invocation.workdir,
+        ...invocation.argv,
+      ],
+      env: {},
+    }),
+    signal: () => null,
+  }),
+});
+
+export default definePlugin((registrars) => {
+  registrars.containerRuntimes.register(kubectl);
+});
+```
+
+`invocation.argv`, `workdir` and `env` are already in container paths. `signal(invocation, 'TERM' | 'KILL')` returns a host command that stops the step, or `null` to fall back to signalling the host process. Result and coverage adapters receive `toHost(path)` in their context. Call it on every absolute path read from a report before resolving it against `cwd`; it returns host paths unchanged.
 
 Name collisions with built-in or previously loaded plugin registrations are reported as config errors. Set `terminal: false` on a `ReporterDefinition` if a reporter is only meant for `reporters:` and should not be selectable as a terminal reporter. See `examples/with-plugin.yml` and `examples/plugins/custom-reporter.ts` for a complete working example.
 

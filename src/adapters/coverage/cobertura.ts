@@ -6,6 +6,7 @@ import type {
 } from '../../plugins/contracts.ts';
 import {
   addCovered,
+  hostPathOf,
   noneCovered,
   percentOf,
   projectPath,
@@ -83,7 +84,7 @@ function sourceDirOf(
 ): string {
   const source = elementsNamed(nodes, 'source').at(0);
   if (source === undefined) return context.cwd;
-  return path.resolve(context.cwd, textOf(source).trim());
+  return hostPathOf(context, textOf(source).trim());
 }
 
 function totalsOf(root: XmlElement | undefined): FileCounters {

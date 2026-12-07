@@ -195,6 +195,7 @@ test('without an override the preset base command stays a symbolic package binar
       env: { FORCE_COLOR: '0' },
       phase: 'running',
       runsAfterMainFailure: false,
+      container: null,
     },
   ]);
 });

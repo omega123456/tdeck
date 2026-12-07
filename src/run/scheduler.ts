@@ -30,6 +30,10 @@ import {
   treeSignalsFor,
   type TreeOptions,
 } from './process-tree.ts';
+import {
+  containerSessionsFor,
+  type ContainerSessions,
+} from '../containers/sessions.ts';
 import { QueueState } from './queue-state.ts';
 import { executeSuite, type ExecutionContext } from './suite-executor.ts';
 
@@ -116,6 +120,7 @@ class RunSession implements InterruptTarget {
   readonly #platform: NodeJS.Platform;
   readonly #tree: TreeOptions;
   readonly #processes = new LiveProcesses();
+  readonly #containers: ContainerSessions;
   readonly #controllers = new Map<string, AbortController>();
   readonly #results = new Map<string, SuiteResult>();
   readonly #pendingNotifications = new Set<Promise<void>>();
@@ -134,6 +139,7 @@ class RunSession implements InterruptTarget {
     this.#platform = options.platform ?? process.platform;
     this.#tree = options.tree ?? defaultTree(this.#platform);
     this.#queue = QueueState.of(options.config.suites);
+    this.#containers = containerSessionsFor(options.config.settings);
   }
 
   isStopping(): boolean {
@@ -223,6 +229,7 @@ class RunSession implements InterruptTarget {
       processes: this.#processes,
       tree: this.#tree,
       platform: this.#platform,
+      containers: this.#containers,
       now: this.#now,
       onReading: (reading) => this.#onProgress(identity, reading),
     };

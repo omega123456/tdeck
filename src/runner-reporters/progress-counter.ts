@@ -1,6 +1,7 @@
 import process from 'node:process';
-import { countReading } from '../model/progress.ts';
-import { markerLine } from '../progress/marker.ts';
+import { markerLine } from './marker-line.ts';
+
+const COUNT_KIND = 'count';
 
 export class ProgressCounter {
   #done = 0;
@@ -19,7 +20,7 @@ export class ProgressCounter {
 
   #print(): void {
     process.stdout.write(
-      markerLine(countReading({ done: this.#done, total: this.#total })),
+      markerLine({ kind: COUNT_KIND, done: this.#done, total: this.#total }),
     );
   }
 }

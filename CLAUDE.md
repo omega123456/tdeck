@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-`tdeck` is a stack-agnostic terminal dashboard for running heterogeneous test suites (Vitest, Jest, Playwright, cargo-nextest, pytest, Go, PHPUnit, or any custom JUnit/LCOV runner), evaluating coverage gates, detecting warnings, and emitting live TTY panels, plain logs, GitHub Actions annotations, and a versioned JSON report.
+`tdeck` is a stack-agnostic terminal dashboard for running heterogeneous test suites (Vitest, Jest, Playwright, cargo-nextest, pytest, Go, PHPUnit, or any custom JUnit/LCOV runner), on the host or inside containers, evaluating coverage gates, detecting warnings, and emitting live TTY panels, plain logs, GitHub Actions annotations, and a versioned JSON report.
 
 - Runtime: Node `>=22.18` (ESM only, native TypeScript type stripping).
 - Package manager: `pnpm`.
@@ -24,16 +24,17 @@
 
 ## Architecture
 
-`tdeck` is structured as a pipeline around five pluggable registries (built-ins register through the exact same plugin path as user plugins in `src/builtins.ts`):
+`tdeck` is structured as a pipeline around six pluggable registries (built-ins register through the exact same plugin path as user plugins in `src/builtins.ts`):
 
 - `src/model/`: immutable domain types and pure functions (counts, failures, warnings, coverage gates, suite states, verdicts, run results, progress readings).
-- `src/plugins/`: five contracts (`ResultAdapter`, `CoverageAdapter`, `Preset`, `ReporterDefinition`, `WarningDetector`), registries, and plugin loader.
+- `src/plugins/`: six contracts (`ResultAdapter`, `CoverageAdapter`, `Preset`, `ReporterDefinition`, `WarningDetector` in `contracts.ts`, `ContainerRuntime` in `container-contracts.ts`), registries, and plugin loader.
 - `src/config/`: config discovery (`tdeck.yml` / `tdeck.yaml` / `tdeck.json`), YAML/JSON loader with source line numbers, valibot schema, problem collection with did-you-mean suggestions, and suite/CLI resolution.
 - `src/adapters/`: result adapters (`junit`, `playwright-json`, `jest-json`) and coverage adapters (`istanbul-summary`, `llvm-json`, `cobertura`, `lcov`, `go-coverprofile`).
 - `src/warnings/`: built-in `regex` warning detector.
 - `src/presets/` & `src/runner-reporters/`: seven built-in presets (`vitest`, `jest`, `playwright`, `nextest`, `pytest`, `go`, `phpunit`) and bundled progress reporters.
 - `src/progress/`: `@@tdeck-progress` marker protocol and named-group regex readers.
-- `src/run/`: process-group spawning, platform-specific process-tree termination, per-suite logs, suite executor, concurrency/exclusive/bail scheduler, and two-stage SIGINT handler.
+- `src/containers/`: container support: `PathMap` (host ↔ container path translation), per-run `ContainerSessions` (memoized discovery, runner-reporter staging into `<outputDir>/.tdeck/`), step invocations, and the built-in runtimes (`compose`, `compose-exec`, `docker`, `docker-exec`) in `runtimes/`.
+- `src/run/`: process-group spawning, host/container step launching (`step-launch.ts`), `after` steps, platform-specific process-tree termination, per-suite logs, suite executor, concurrency/exclusive/bail scheduler, and two-stage SIGINT handler.
 - `src/reporters/`: `live`, `plain`, `github`, `json-report`, reporter selection, and view helpers (`panel`, `summary`, `config-errors`).
 - `src/cli/`: flag parsing (`flags.ts`), injectable CLI runner (`main.ts`), and thin bin entrypoint (`index.ts`).
 

@@ -39,6 +39,7 @@ import {
 import { executeSuite } from '../../src/run/suite-executor.ts';
 import { regexDetector } from '../../src/warnings/regex-detector.ts';
 import { STARTED_AT } from '../builders.ts';
+import { unusedContainerSessions } from '../fakes.ts';
 
 const EXIT_CODE_HUNDRED = 100;
 const GATE_NINETY = 90;
@@ -75,6 +76,7 @@ const makeContext = (
       graceMs: TERMINATION_GRACE_MS,
     },
     platform: process.platform,
+    containers: unusedContainerSessions(root),
     now: () => {
       ticks += 1;
       return addSeconds(STARTED_AT, ticks);
@@ -111,6 +113,7 @@ function baseSuite(
     name: 'core',
     runner: 'stub',
     cwd: dir,
+    container: null,
     tags: [],
     exclusive: false,
     steps: [],
@@ -139,6 +142,7 @@ function threeStepSuite(
         env: {},
         phase: 'cleaning',
         runsAfterMainFailure: false,
+        container: null,
       },
       {
         role: StepRole.main,
@@ -151,6 +155,7 @@ function threeStepSuite(
         env: {},
         phase: 'building',
         runsAfterMainFailure: false,
+        container: null,
       },
       {
         role: StepRole.post,
@@ -163,6 +168,7 @@ function threeStepSuite(
         env: {},
         phase: 'coverage report',
         runsAfterMainFailure: true,
+        container: null,
       },
     ],
     coverage: {
@@ -238,6 +244,7 @@ test('executeSuite handles missing package binary, missing coverage report warni
         env: {},
         phase: 'running',
         runsAfterMainFailure: false,
+        container: null,
       },
     ],
     coverage: {
@@ -282,6 +289,7 @@ test('executeSuite exempts cancelled suites from coverage evaluation, missing-re
         env: {},
         phase: 'running',
         runsAfterMainFailure: false,
+        container: null,
       },
     ],
     coverage: {

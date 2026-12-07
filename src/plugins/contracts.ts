@@ -5,6 +5,7 @@ import {
   type InferOutput,
 } from 'valibot';
 import type { ProgressConfig } from '../config/schema.ts';
+import type { ContainerRuntime } from './container-contracts.ts';
 import type { Counts } from '../model/counts.ts';
 import type { CoverageSummary } from '../model/coverage.ts';
 import type { TestFailure } from '../model/failure.ts';
@@ -81,11 +82,14 @@ export interface FileOutput {
   readonly output: string;
 }
 
+export type HostPathMapper = (file: string) => string;
+
 export interface ResultAdapterContext {
   readonly files: readonly string[];
   readonly cwd: string;
   readonly projectRoot: string;
   readonly failureLocation: RegExp | null;
+  readonly toHost: HostPathMapper;
 }
 
 export interface ResultReport {
@@ -103,6 +107,7 @@ export interface CoverageAdapterContext {
   readonly file: string;
   readonly cwd: string;
   readonly projectRoot: string;
+  readonly toHost: HostPathMapper;
 }
 
 export interface CoverageAdapter {
@@ -323,6 +328,7 @@ export interface PluginRegistrars {
   readonly presets: Registrar<Preset>;
   readonly reporters: Registrar<ReporterDefinition>;
   readonly detectors: Registrar<WarningDetector>;
+  readonly containerRuntimes: Registrar<ContainerRuntime>;
 }
 
 export type Plugin = (registrars: PluginRegistrars) => Awaitable<void>;

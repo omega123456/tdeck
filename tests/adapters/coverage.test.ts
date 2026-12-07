@@ -8,6 +8,7 @@ import { istanbulSummaryAdapter } from '../../src/adapters/coverage/istanbul-sum
 import { lcovAdapter } from '../../src/adapters/coverage/lcov.ts';
 import { llvmJsonAdapter } from '../../src/adapters/coverage/llvm-json.ts';
 import { fixture } from '../builders.ts';
+import { sameHostPath } from '../fakes.ts';
 
 const tempDirs: string[] = [];
 
@@ -35,6 +36,7 @@ test('istanbul-summary reads totals and per-file metrics from vitest and jest fi
     file: fixture('istanbul-summary.json'),
     cwd: '/project',
     projectRoot: '/project',
+    toHost: sameHostPath,
   });
   expect(summary).toEqual({
     totals: { lines: 93, functions: 88, statements: 92, branches: 85 },
@@ -58,6 +60,7 @@ test('istanbul-summary reads totals and per-file metrics from vitest and jest fi
     file: fixture('jest-coverage-summary.json'),
     cwd: '/project',
     projectRoot: '/project',
+    toHost: sameHostPath,
   });
   expect(jestSummary?.totals.lines).toBeGreaterThan(0);
 });
@@ -68,6 +71,7 @@ test('llvm-json reads lines, functions, and regions and returns null when data i
     file: fixture('llvm-summary.json'),
     cwd: '/project',
     projectRoot: '/project',
+    toHost: sameHostPath,
   });
   expect(summary).toEqual({
     totals: { lines: 91.82, functions: 92.54, regions: 84 },
@@ -87,7 +91,12 @@ test('llvm-json reads lines, functions, and regions and returns null when data i
   const emptyFile = path.join(dir, 'empty.json');
   writeFileSync(emptyFile, JSON.stringify({ data: [] }));
   expect(
-    await llvmJsonAdapter.read({ file: emptyFile, cwd: dir, projectRoot: dir }),
+    await llvmJsonAdapter.read({
+      file: emptyFile,
+      cwd: dir,
+      projectRoot: dir,
+      toHost: sameHostPath,
+    }),
   ).toBeNull();
 });
 
@@ -98,6 +107,7 @@ test('cobertura reads lines-only and lines-plus-branches fixtures from pytest an
     file: fixture('pytest-coverage.xml'),
     cwd: '/project',
     projectRoot: '/project',
+    toHost: sameHostPath,
   });
   expect(pytestLines?.totals).toEqual({ lines: 78.26 });
   expect(
@@ -108,6 +118,7 @@ test('cobertura reads lines-only and lines-plus-branches fixtures from pytest an
     file: fixture('pytest-coverage-branch.xml'),
     cwd: '/project',
     projectRoot: '/project',
+    toHost: sameHostPath,
   });
   expect(pytestBranches?.totals).toEqual({ lines: 78.26, branches: 25 });
   expect(
@@ -119,6 +130,7 @@ test('cobertura reads lines-only and lines-plus-branches fixtures from pytest an
     file: fixture('phpunit-coverage.xml'),
     cwd: '/work',
     projectRoot: '/work',
+    toHost: sameHostPath,
   });
   expect(phpunit?.totals).toEqual({ lines: 42.86 });
   expect(phpunit?.files).toEqual([
@@ -132,6 +144,7 @@ test('lcov parses LF/LH, FNF/FNH, and BRF/BRH across records', async () => {
     file: fixture('vitest-lcov.info'),
     cwd: '/project',
     projectRoot: '/project',
+    toHost: sameHostPath,
   });
   expect(summary).toEqual({
     totals: { lines: 66.67, functions: 75, branches: 25 },
@@ -155,6 +168,7 @@ test('go-coverprofile resolves module paths and computes statement coverage', as
     file: fixture('go/coverage.out'),
     cwd: goDir,
     projectRoot: goDir,
+    toHost: sameHostPath,
   });
   expect(summary).toEqual({
     totals: { statements: 42.86 },
@@ -175,6 +189,7 @@ test('go-coverprofile resolves module paths and computes statement coverage', as
     file: profile,
     cwd: dir,
     projectRoot: dir,
+    toHost: sameHostPath,
   });
   expect(withoutMod?.totals).toEqual({ statements: 100 });
 });
