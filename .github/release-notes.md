@@ -1,13 +1,8 @@
 ### Features
 
-- Run suites inside containers. A suite can set `container` to a name from the new top-level `containers` map, an inline definition, or `false`. tdeck runs the test command in that container, and reports, coverage gates, progress, env, Ctrl-C and failure locations behave as they do on the host.
-- Built-in container runtimes: `compose`, `compose-exec`, `docker` and `docker-exec`. Container runtimes are a new plugin registry (`defineContainerRuntime`). Set `engine` to swap the CLI that is used.
-- Host paths in step arguments and env are rewritten to container paths, and reported paths are mapped back to host paths. Mounts, hidden volumes and compose profiles are detected from `docker compose config` and `docker inspect`. `mounts` and `passEnv` cover anything that is not detected.
-- New `after` steps always run, even after a failure or an interrupt. `before` and `after` steps can run in a container with `container: true` or a container name.
+- Progress readings can name the file that just finished. Marker lines accept an optional `file` key, and regex progress readers accept an optional `file` named group.
+- The bundled Vitest, Jest and Playwright runner reporters send the file name with each progress update, as a path relative to the working directory.
+- The `pytest` preset captures the test file from each progress line.
+- The `plain` reporter now prints a line each time a suite's progress changes, with the file name when one is known. Identical repeats are skipped. It previously printed only at suite start and finish, so CI logs get more lines.
 
-### Improvements
-
-- Cancelling signals the container (TERM, then forced removal), so nothing is left running.
-- Runner reporters are staged into `<outputDir>/.tdeck/` so containers can load them. Package binaries run as `npx --no <binary>` inside the container.
-
-Install with `pnpm add -D github:omega123456/tdeck#1.1.0`.
+Install with `pnpm add -D github:omega123456/tdeck#1.2.0`.
