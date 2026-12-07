@@ -1,0 +1,73 @@
+import { didYouMean, failed, succeeded, unknownName, } from "./problems.js";
+import { CoverageSetupKind, } from "./resolved.js";
+const RESULTS_KEY = 'results';
+const COVERAGE_KEY = 'coverage';
+const LIST_SEPARATOR = ', ';
+const locationOf = (configured, fallback) => ({
+    format: configured?.format ?? fallback?.format,
+    path: configured?.path ?? fallback?.path,
+});
+function missingFields(key, location) {
+    const formatField = location.format === undefined ? [`${key}.format`] : [];
+    const pathField = location.path === undefined ? [`${key}.path`] : [];
+    return [...formatField, ...pathField];
+}
+const missingLocationProblem = (subject, key, location) => subject.problem([key], {
+    message: `missing ${missingFields(key, location).join(' and ')}`,
+});
+export function resultsFor(subject, defaults) {
+    const location = locationOf(subject.config.results, defaults?.results);
+    const missing = missingLocationProblem(subject, RESULTS_KEY, location);
+    if (location.format === undefined)
+        return failed([missing]);
+    if (location.path === undefined)
+        return failed([missing]);
+    const adapters = subject.registries.resultAdapters;
+    const adapter = adapters.get(location.format);
+    if (adapter === undefined) {
+        return failed([
+            subject.problem([RESULTS_KEY, 'format'], unknownName(adapters, location.format)),
+        ]);
+    }
+    return succeeded({
+        adapter: adapter,
+        path: subject.resolvePath(location.path),
+    });
+}
+const gateProblem = (subject, adapter, metric) => subject.problem([COVERAGE_KEY, 'gates', metric], {
+    message: `coverage format "${adapter.name}" has no metric "${metric}"; it provides ${adapter.metrics.join(LIST_SEPARATOR)}`,
+    suggestion: didYouMean(metric, adapter.metrics),
+});
+const undeclaredMetrics = (gates, adapter) => Object.keys(gates).filter((metric) => !adapter.metrics.includes(metric));
+const NOT_CONFIGURED = { kind: CoverageSetupKind.notConfigured };
+const SKIPPED = { kind: CoverageSetupKind.skipped };
+export function coverageFor(subject, defaults) {
+    const coverage = subject.config.coverage;
+    if (coverage === undefined)
+        return succeeded(NOT_CONFIGURED);
+    if (!subject.coverageOn)
+        return succeeded(SKIPPED);
+    const location = locationOf(coverage, defaults?.coverage);
+    const missing = missingLocationProblem(subject, COVERAGE_KEY, location);
+    if (location.format === undefined)
+        return failed([missing]);
+    if (location.path === undefined)
+        return failed([missing]);
+    const adapters = subject.registries.coverageAdapters;
+    const adapter = adapters.get(location.format);
+    if (adapter === undefined) {
+        return failed([
+            subject.problem([COVERAGE_KEY, 'format'], unknownName(adapters, location.format)),
+        ]);
+    }
+    const gates = coverage.gates ?? {};
+    const gateProblems = undeclaredMetrics(gates, adapter).map((metric) => gateProblem(subject, adapter, metric));
+    if (gateProblems.length > 0)
+        return failed(gateProblems);
+    return succeeded({
+        kind: CoverageSetupKind.measure,
+        adapter: adapter,
+        path: subject.resolvePath(location.path),
+        gates: gates,
+    });
+}
