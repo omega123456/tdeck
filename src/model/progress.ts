@@ -10,11 +10,13 @@ export interface CountReading {
   readonly kind: typeof ProgressKind.count;
   readonly done: number;
   readonly total: number | null;
+  readonly file: string | null;
 }
 
 export interface PercentReading {
   readonly kind: typeof ProgressKind.percent;
   readonly percent: number;
+  readonly file: string | null;
 }
 
 export interface PhaseReading {
@@ -27,17 +29,32 @@ export type ProgressReading = CountReading | PercentReading | PhaseReading;
 export interface CountProgress {
   readonly done: number;
   readonly total: number | null;
+  readonly file?: string | null;
 }
 
-export const countReading = ({ done, total }: CountProgress): CountReading => ({
+export interface PercentProgress {
+  readonly percent: number;
+  readonly file?: string | null;
+}
+
+export const countReading = ({
+  done,
+  total,
+  file = null,
+}: CountProgress): CountReading => ({
   kind: ProgressKind.count,
   done: done,
   total: total,
+  file: file,
 });
 
-export const percentReading = (percent: number): PercentReading => ({
+export const percentReading = ({
+  percent,
+  file = null,
+}: PercentProgress): PercentReading => ({
   kind: ProgressKind.percent,
   percent: percent,
+  file: file,
 });
 
 export const phaseReading = (phase: string): PhaseReading => ({

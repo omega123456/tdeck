@@ -32,6 +32,7 @@ const NOT_FOUND = -1;
 const CountPayload = object({
   done: number(),
   total: optional(number()),
+  file: optional(string()),
 });
 
 const PhasePayload = object({ phase: string() });
@@ -47,7 +48,11 @@ type MarkerPayload = InferOutput<typeof MarkerPayload>;
 const readingOf = (payload: MarkerPayload): MarkerReading =>
   'phase' in payload
     ? phaseReading(payload.phase)
-    : countReading({ done: payload.done, total: payload.total ?? null });
+    : countReading({
+        done: payload.done,
+        total: payload.total ?? null,
+        file: payload.file ?? null,
+      });
 
 export class MarkerProgressReader implements ProgressReader {
   read(line: string): ReadLine {

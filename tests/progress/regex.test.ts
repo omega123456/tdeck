@@ -4,6 +4,7 @@ import {
   percentReading,
   plainLine,
 } from '../../src/model/progress.ts';
+import { PYTEST_PERCENT as PYTEST_PATTERN } from '../../src/presets/pytest.ts';
 import { MarkerProgressReader } from '../../src/progress/marker.ts';
 import {
   NoProgressReader,
@@ -23,6 +24,10 @@ const PADDED_DONE_FIVE = 5;
 const PADDED_TOTAL_TEN = 10;
 const DONE_WITHOUT_TOTAL = 17;
 const PYTEST_PERCENT = 37;
+const PYTEST_WRAPPED_PERCENT = 74;
+const PYTEST_VERBOSE_PERCENT = 12;
+const PHPUNIT_DONE = 4;
+const PHPUNIT_TOTAL = 9;
 
 test('the nextest reader is a count regex over ( n/ m) counters', () => {
   const nextest = new CountRegexReader(new RegExp(NEXTEST_COUNTER));
@@ -56,7 +61,42 @@ test('a count regex without a total group reads done only', () => {
 test('a percent regex reads the percent group', () => {
   const pytest = new PercentRegexReader(/\[\s*(?<percent>\d+)%\]/);
   expect(pytest.read('tests/test_api.py ....  [ 37%]').reading).toEqual(
-    percentReading(PYTEST_PERCENT),
+    percentReading({ percent: PYTEST_PERCENT }),
+  );
+});
+
+test('count and percent regexes read an optional file group', () => {
+  const counted = new CountRegexReader(
+    /(?<done>\d+)\/(?<total>\d+) (?<file>\S+)/,
+  );
+  expect(counted.read('4/9 tests/OrderTest.php').reading).toEqual(
+    countReading({
+      done: PHPUNIT_DONE,
+      total: PHPUNIT_TOTAL,
+      file: 'tests/OrderTest.php',
+    }),
+  );
+  const percent = new PercentRegexReader(/(?<file>\S+) (?<percent>\d+)%/);
+  expect(percent.read('tests/test_api.py 37%').reading).toEqual(
+    percentReading({ percent: PYTEST_PERCENT, file: 'tests/test_api.py' }),
+  );
+});
+
+test('the pytest preset pattern reads the file when the line starts with one', () => {
+  const pytest = new PercentRegexReader(new RegExp(PYTEST_PATTERN));
+  expect(pytest.read('tests/test_api.py ....  [ 37%]').reading).toEqual(
+    percentReading({ percent: PYTEST_PERCENT, file: 'tests/test_api.py' }),
+  );
+  expect(pytest.read('........  [ 74%]').reading).toEqual(
+    percentReading({ percent: PYTEST_WRAPPED_PERCENT }),
+  );
+  expect(
+    pytest.read('tests/test_a.py::test_x PASSED   [ 12%]').reading,
+  ).toEqual(
+    percentReading({
+      percent: PYTEST_VERBOSE_PERCENT,
+      file: 'tests/test_a.py',
+    }),
   );
 });
 

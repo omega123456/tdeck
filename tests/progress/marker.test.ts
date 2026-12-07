@@ -68,4 +68,25 @@ test('lines without a valid marker pass through unchanged', () => {
 test('a written marker line reads back to the same reading', () => {
   const reading = countReading({ done: DONE, total: TOTAL });
   expect(reader.read(markerLine(reading).trimEnd()).reading).toEqual(reading);
+  const withFile = countReading({
+    done: DONE,
+    total: TOTAL,
+    file: 'a.test.ts',
+  });
+  expect(reader.read(markerLine(withFile).trimEnd()).reading).toEqual(withFile);
+});
+
+test('count markers carry an optional file that defaults to null', () => {
+  expect(
+    markerLine(countReading({ done: DONE, total: TOTAL, file: 'a.test.ts' })),
+  ).toBe('@@tdeck-progress {"done":3,"total":12,"file":"a.test.ts"}\n');
+  expect(
+    reader.read('@@tdeck-progress {"done":3,"file":"src/a.test.ts"}').reading,
+  ).toEqual(countReading({ done: DONE, total: null, file: 'src/a.test.ts' }));
+  expect(reader.read('@@tdeck-progress {"done":3}').reading).toEqual({
+    kind: 'count',
+    done: DONE,
+    total: null,
+    file: null,
+  });
 });

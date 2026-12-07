@@ -72,8 +72,8 @@ test('runProcess executes argv commands with env and cwd, strips progress marker
   await log.close();
   expect(exitCode).toBe(0);
   expect(readings).toEqual([
-    { kind: 'count', done: 1, total: 2 },
-    { kind: 'count', done: 2, total: 2 },
+    { kind: 'count', done: 1, total: 2, file: null },
+    { kind: 'count', done: 2, total: 2, file: null },
   ]);
   const outputLines = readFileSync(logFile, 'utf8')
     .trimEnd()

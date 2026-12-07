@@ -108,7 +108,7 @@ export function parallelLiveState(): { state: PanelState; now: Date } {
     );
   state = state
     .suiteStarted(suites[4], addSeconds(now, -SECONDS_9))
-    .suiteProgress(suites[4], percentReading(PERCENT_37));
+    .suiteProgress(suites[4], percentReading({ percent: PERCENT_37 }));
   state = state
     .suiteStarted(suites[5], addSeconds(now, -SECONDS_6))
     .suiteProgress(suites[5], phaseReading('building'));

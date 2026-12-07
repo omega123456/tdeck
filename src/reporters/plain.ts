@@ -21,6 +21,7 @@ import {
   type Reporter,
   type ReporterContext,
   type ReporterDefinition,
+  type SuiteProgressEvent,
 } from '../plugins/contracts.ts';
 import {
   countsPlainText,
@@ -30,6 +31,12 @@ import {
 } from './view/format.ts';
 import { glyphsFor } from './view/glyphs.ts';
 import {
+  PLAIN_PART_SEPARATOR,
+  plainProgressLine,
+  plainSuiteLine,
+  ProgressLineDeduper,
+} from './view/plain-progress.ts';
+import {
   metricText,
   NO_COVERAGE_STATES,
   renderDetailBlocks,
@@ -38,7 +45,6 @@ import { relativeLogsDir, relativeReportPath } from './view/summary.ts';
 
 export const PLAIN_REPORTER = 'plain';
 
-const PART_SEPARATOR = ', ';
 const METRIC_SEPARATOR = ' ';
 const FOOTER_GAP = '   ';
 
@@ -69,7 +75,7 @@ function plainCoverage(
 }
 
 export const plainSuiteStartLine = (suite: SuiteIdentity): string =>
-  `${suite.name} (${suite.runner}): start`;
+  plainSuiteLine(suite, 'start');
 
 export function plainSuiteFinishLine(
   suite: SuiteIdentity,
@@ -79,13 +85,13 @@ export function plainSuiteFinishLine(
   const parts: string[] = [plainStateWord(result, state)];
   if (result.execution.kind === ExecutionKind.notRun) {
     parts.push(result.execution.reason);
-    return `${suite.name} (${suite.runner}): ${parts.join(PART_SEPARATOR)}`;
+    return plainSuiteLine(suite, parts.join(PLAIN_PART_SEPARATOR));
   }
   if (!ranNoTests(result.counts)) parts.push(countsPlainText(result.counts));
   parts.push(formatDuration(result.execution.interval));
   const coverage = plainCoverage(result.coverage, state);
   if (coverage !== null) parts.push(coverage);
-  return `${suite.name} (${suite.runner}): ${parts.join(PART_SEPARATOR)}`;
+  return plainSuiteLine(suite, parts.join(PLAIN_PART_SEPARATOR));
 }
 
 export function plainDetailLines(
@@ -122,10 +128,16 @@ export function createPlainReporter(context: ReporterContext): Reporter {
   const writeLine = (line: string): void => {
     context.stdout.write(`${line}\n`);
   };
+  const progressLines = new ProgressLineDeduper();
+  const writeProgress = (event: SuiteProgressEvent): void => {
+    const line = plainProgressLine(event.suite, event.reading);
+    if (!progressLines.shouldWrite(event.suite.key, line)) return;
+    writeLine(line);
+  };
   return {
     runStarted: () => writeLine('tdeck: start'),
     suiteStarted: (event) => writeLine(plainSuiteStartLine(event.suite)),
-    suiteProgress: () => undefined,
+    suiteProgress: (event) => writeProgress(event),
     suiteFinished: (event) =>
       writeLine(plainSuiteFinishLine(event.suite, event.result)),
     runStopping: () => undefined,

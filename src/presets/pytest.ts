@@ -15,7 +15,8 @@ import {
 
 const COVERAGE_SUFFIX = '-coverage.xml';
 
-export const PYTEST_PERCENT = '\\[\\s*(?<percent>\\d+)%\\]';
+export const PYTEST_PERCENT =
+  '^(?:(?<file>[^\\s:]+\\.py)\\S*\\s)?.*?\\[\\s*(?<percent>\\d+)%\\]';
 
 const resolvePytest = (context: PresetContext): PresetResolution => ({
   command: argvCommand(['pytest']),

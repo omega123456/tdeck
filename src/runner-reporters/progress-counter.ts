@@ -1,7 +1,11 @@
+import path from 'node:path';
 import process from 'node:process';
 import { markerLine } from './marker-line.ts';
 
 const COUNT_KIND = 'count';
+
+const relativeToWorkingDirectory = (absoluteFile: string): string =>
+  path.relative(process.cwd(), absoluteFile);
 
 export class ProgressCounter {
   #done = 0;
@@ -10,17 +14,22 @@ export class ProgressCounter {
   begin(total: number): void {
     this.#done = 0;
     this.#total = total;
-    this.#print();
+    this.#print(null);
   }
 
-  advance(): void {
+  advance(absoluteFile: string): void {
     this.#done += 1;
-    this.#print();
+    this.#print(relativeToWorkingDirectory(absoluteFile));
   }
 
-  #print(): void {
+  #print(file: string | null): void {
     process.stdout.write(
-      markerLine({ kind: COUNT_KIND, done: this.#done, total: this.#total }),
+      markerLine({
+        kind: COUNT_KIND,
+        done: this.#done,
+        total: this.#total,
+        file: file,
+      }),
     );
   }
 }

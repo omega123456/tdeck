@@ -224,16 +224,25 @@ Any runner can report live progress to `tdeck` without a custom plugin by settin
 
 ```text
 @@tdeck-progress {"done":12,"total":48}
+@@tdeck-progress {"done":12,"total":48,"file":"src/math.test.ts"}
 @@tdeck-progress {"done":12}
 @@tdeck-progress {"phase":"building"}
 ```
 
-- **Count form:** `{"done":N,"total":M}` renders a progress bar, percentage, and `N/M`. Omitting `total` renders `N done`.
+- **Count form:** `{"done":N,"total":M}` renders a progress bar, percentage, and `N/M`. Omitting `total` renders `N done`. The optional `file` names the file that just finished; the bundled reporters send it as a path relative to the runner's working directory.
 - **Phase form:** `{"phase":"text"}` displays the phase label until a count or percent reading arrives.
 - Marker-only lines are omitted from `<outputDir>/logs/<key>.log`; markers embedded in mixed lines are stripped before logging.
 - The bundled runner reporters are also exported at `tdeck/reporters/vitest`, `tdeck/reporters/jest`, and `tdeck/reporters/playwright`.
 
-You can also use regex progress readers (`progress: { regex: "...", kind: "count" | "percent" }`) with named capture groups `done` (and optional `total`) or `percent`.
+You can also use regex progress readers (`progress: { regex: "...", kind: "count" | "percent" }`) with named capture groups `done` (and optional `total`) or `percent`. Either kind may add an optional `file` group. The `pytest` preset uses it to capture the test file at the start of each progress line.
+
+The `plain` reporter prints one line every time a suite's progress changes and drops identical repeats:
+
+```text
+unit (Vitest): 12/40, 28 left, src/math.test.ts
+api (pytest): 37%, tests/test_orders.py
+build (cargo): building
+```
 
 ## Plugin authoring
 

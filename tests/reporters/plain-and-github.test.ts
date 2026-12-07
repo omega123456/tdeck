@@ -7,6 +7,11 @@ import {
 } from '../../src/model/coverage.ts';
 import { failureIn } from '../../src/model/failure.ts';
 import {
+  countReading,
+  percentReading,
+  phaseReading,
+} from '../../src/model/progress.ts';
+import {
   ExecutionKind,
   NO_FILTERS,
   SuiteTermination,
@@ -78,6 +83,70 @@ test('plain reporter prints start/finish lines, untruncated ASCII details, and f
   expect(lines.at(-1)).toBe(
     'tdeck: FAILED   exit 1   logs test-results/logs/   report test-results/tdeck-report.json',
   );
+});
+
+const UNIT_SUITE = { key: 'unit', name: 'unit', runner: 'vitest' };
+const API_SUITE = { key: 'api', name: 'api', runner: 'pytest' };
+const FILES_DONE = 12;
+const FILES_TOTAL = 40;
+const API_PERCENT = 37;
+
+test('plain reporter prints a progress line per change with count, files left and the finished file', () => {
+  const stdout = new FakeStream({ isTTY: false, columns: 80, rows: 24 });
+  const reporter = createPlainReporter(contextFor(stdout));
+  const progress = [
+    { suite: UNIT_SUITE, reading: phaseReading('building') },
+    {
+      suite: UNIT_SUITE,
+      reading: countReading({ done: 0, total: FILES_TOTAL }),
+    },
+    {
+      suite: UNIT_SUITE,
+      reading: countReading({
+        done: FILES_DONE,
+        total: FILES_TOTAL,
+        file: 'src/math.test.ts',
+      }),
+    },
+    {
+      suite: API_SUITE,
+      reading: percentReading({
+        percent: API_PERCENT,
+        file: 'tests/test_a.py',
+      }),
+    },
+    { suite: API_SUITE, reading: percentReading({ percent: API_PERCENT }) },
+    {
+      suite: UNIT_SUITE,
+      reading: countReading({ done: FILES_DONE, total: null, file: 'b.ts' }),
+    },
+  ];
+  progress.forEach((event) => reporter.suiteProgress(event));
+
+  expect(stdout.output.trimEnd().split('\n')).toEqual([
+    'unit (vitest): building',
+    'unit (vitest): 0/40, 40 left',
+    'unit (vitest): 12/40, 28 left, src/math.test.ts',
+    'api (pytest): 37%, tests/test_a.py',
+    'api (pytest): 37%',
+    'unit (vitest): 12 done, b.ts',
+  ]);
+});
+
+test('plain reporter drops a progress line identical to the previous one for the same suite', () => {
+  const stdout = new FakeStream({ isTTY: false, columns: 80, rows: 24 });
+  const reporter = createPlainReporter(contextFor(stdout));
+  const unitReading = countReading({ done: FILES_DONE, total: FILES_TOTAL });
+  const apiReading = percentReading({ percent: API_PERCENT });
+  reporter.suiteProgress({ suite: UNIT_SUITE, reading: unitReading });
+  reporter.suiteProgress({ suite: API_SUITE, reading: apiReading });
+  reporter.suiteProgress({ suite: UNIT_SUITE, reading: unitReading });
+  reporter.suiteProgress({ suite: API_SUITE, reading: apiReading });
+
+  expect(stdout.output.trimEnd().split('\n')).toEqual([
+    'unit (vitest): 12/40, 28 left',
+    'api (pytest): 37%',
+  ]);
 });
 
 const simpleExecution = (termination: SuiteTermination | null = null) => ({

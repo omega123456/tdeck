@@ -1,7 +1,8 @@
-import type { AggregatedResult, Reporter } from '@jest/reporters';
+import type { AggregatedResult, Reporter, Test } from '@jest/reporters';
 import { ProgressCounter } from './progress-counter.ts';
 
 export type JestRunSummary = Pick<AggregatedResult, 'numTotalTestSuites'>;
+export type JestFinishedFile = Pick<Test, 'path'>;
 
 export default class JestProgressReporter implements Reporter {
   readonly #progress = new ProgressCounter();
@@ -10,8 +11,8 @@ export default class JestProgressReporter implements Reporter {
     this.#progress.begin(results.numTotalTestSuites);
   }
 
-  onTestFileResult(): void {
-    this.#progress.advance();
+  onTestFileResult(test: JestFinishedFile): void {
+    this.#progress.advance(test.path);
   }
 
   getLastError(): undefined {

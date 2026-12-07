@@ -1,5 +1,7 @@
-import type { Reporter, TestSpecification } from 'vitest/node';
+import type { Reporter, TestModule, TestSpecification } from 'vitest/node';
 import { ProgressCounter } from './progress-counter.ts';
+
+export type VitestFinishedModule = Pick<TestModule, 'moduleId'>;
 
 export default class VitestProgressReporter implements Reporter {
   readonly #progress = new ProgressCounter();
@@ -8,7 +10,7 @@ export default class VitestProgressReporter implements Reporter {
     this.#progress.begin(specifications.length);
   }
 
-  onTestModuleEnd(): void {
-    this.#progress.advance();
+  onTestModuleEnd(testModule: VitestFinishedModule): void {
+    this.#progress.advance(testModule.moduleId);
   }
 }

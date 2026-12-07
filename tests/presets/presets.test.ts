@@ -211,6 +211,7 @@ test('nextest preset builds default and custom coverage steps, report paths, and
     kind: 'count',
     done: 1,
     total: NEXTEST_TOTAL,
+    file: null,
   });
   expect(defaultSuite.steps).toHaveLength(THREE_STEPS);
   expect(argvCommandOf(defaultSuite.steps[0].command)[0]).toBe('cargo');
@@ -285,6 +286,7 @@ test('pytest preset resolves default command, override, report paths, display de
   expect(defaultSuite.progress.read('test_a.py [ 37%]').reading).toEqual({
     kind: 'percent',
     percent: PYTEST_PERCENT,
+    file: 'test_a.py',
   });
   expect(defaultSuite.results.adapter.name).toBe('junit');
   expect(defaultSuite.results.path).toBe(outPath('api-junit.xml'));
@@ -356,6 +358,7 @@ test('phpunit preset resolves default command, override, report paths, display d
     kind: 'count',
     done: PHPUNIT_DONE,
     total: PHPUNIT_TOTAL,
+    file: null,
   });
   expect(defaultSuite.results.adapter.name).toBe('junit');
   expect(defaultSuite.results.path).toBe(outPath('billing-junit.xml'));

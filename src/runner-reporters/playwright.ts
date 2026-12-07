@@ -2,7 +2,10 @@ import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
 import { ProgressCounter } from './progress-counter.ts';
 
 export type PlaywrightSuiteSummary = { allTests(): readonly unknown[] };
-export type PlaywrightTestMeta = Pick<TestCase, 'expectedStatus' | 'retries'>;
+export type PlaywrightTestMeta = Pick<
+  TestCase,
+  'expectedStatus' | 'retries' | 'location'
+>;
 export type PlaywrightAttemptResult = Pick<TestResult, 'status' | 'retry'>;
 
 const isFinalAttempt = (
@@ -24,6 +27,6 @@ export default class PlaywrightProgressReporter implements Reporter {
 
   onTestEnd(test: PlaywrightTestMeta, result: PlaywrightAttemptResult): void {
     if (!isFinalAttempt(test, result)) return;
-    this.#progress.advance();
+    this.#progress.advance(test.location.file);
   }
 }

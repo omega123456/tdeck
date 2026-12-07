@@ -14,9 +14,13 @@ export const NEXTEST_COUNTER = '\\(\\s*(?<done>\\d+)/\\s*(?<total>\\d+)\\)';
 export const COUNT_GROUP = 'done';
 export const TOTAL_GROUP = 'total';
 export const PERCENT_GROUP = 'percent';
+export const FILE_GROUP = 'file';
 
 const optionalNumber = (text: string | undefined): number | null =>
   text === undefined ? null : Number(text);
+
+const fileOf = (groups: MatchGroups): string | null =>
+  groups[FILE_GROUP] ?? null;
 
 abstract class RegexProgressReader implements ProgressReader {
   readonly #pattern: RegExp;
@@ -43,6 +47,7 @@ export class CountRegexReader extends RegexProgressReader {
     return countReading({
       done: Number(done),
       total: optionalNumber(groups[TOTAL_GROUP]),
+      file: fileOf(groups),
     });
   }
 }
@@ -51,7 +56,10 @@ export class PercentRegexReader extends RegexProgressReader {
   protected readingFrom(groups: MatchGroups): ProgressReading | null {
     const percent = groups[PERCENT_GROUP];
     if (percent === undefined) return null;
-    return percentReading(Number(percent));
+    return percentReading({
+      percent: Number(percent),
+      file: fileOf(groups),
+    });
   }
 }
 
